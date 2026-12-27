@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { SignIn, SignUp, useAuth } from '@clerk/react';
+import { Analytics } from '@vercel/analytics/react';
 import { Dashboard } from './components/dashboard';
 import { SharedDashboard } from './components/sharedDashboard';
 import { BrainExpoLanding } from './components/BrainExpoLanding';
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </SettingsDialogProvider>
+      <Analytics />
     </BrowserRouter>
   )
 }
