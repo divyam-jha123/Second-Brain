@@ -6,6 +6,8 @@ export interface IEmailPreference extends Document {
   email: string;
   featureAnnouncements: boolean;
   weeklyDigest: boolean;
+  /** Premium weekly advice. Defaults on so an upgrade sends without a second opt-in. */
+  weeklyAdvice: boolean;
   digestSections: {
     savedThisWeek: boolean;
     untaggedNudge: boolean;
@@ -43,6 +45,10 @@ const emailPreferenceSchema = new Schema<IEmailPreference>(
       default: true,
     },
     weeklyDigest: {
+      type: Boolean,
+      default: true,
+    },
+    weeklyAdvice: {
       type: Boolean,
       default: true,
     },

@@ -7,10 +7,19 @@ import tagsRouter from "./routes/tags.js";
 import userRouter from "./routes/user.js";
 import emailRouter from "./routes/email.js";
 import unsubscribeRouter from "./routes/unsubscribe.js";
+import billingRouter, { billingWebhook } from "./routes/billing.js";
 
 
 export function createApp() {
   const app = express();
+
+  // Signature verification needs the exact bytes Dodo signed. This route is
+  // registered before express.json() and before Clerk, which has no session.
+  app.post(
+    "/billing/webhook",
+    express.raw({ type: "application/json" }),
+    billingWebhook,
+  );
 
   app.use(express.json());
 
@@ -63,6 +72,7 @@ export function createApp() {
   app.use("/tags", tagsRouter);
   app.use("/email", emailRouter);
   app.use("/unsubscribe", unsubscribeRouter);
+  app.use("/billing", billingRouter);
 
   return app;
 }

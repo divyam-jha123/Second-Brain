@@ -55,6 +55,7 @@ router.put(
       const {
         featureAnnouncements,
         weeklyDigest,
+        weeklyAdvice,
         digestSections,
         digestDay,
         digestHour,
@@ -76,6 +77,7 @@ router.put(
         clerkUserId: userId,
         email: targetEmail,
         ...(typeof featureAnnouncements === "boolean" && { featureAnnouncements }),
+        ...(typeof weeklyAdvice === "boolean" && { weeklyAdvice }),
         ...(typeof digestDay === "number" && { digestDay }),
         ...(typeof digestHour === "number" && { digestHour }),
         ...(typeof timezone === "string" && timezone && { timezone }),

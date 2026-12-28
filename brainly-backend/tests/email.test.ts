@@ -27,6 +27,7 @@ vi.mock("../src/models/emailPreference.js", () => {
         _id: newId("pref"),
         featureAnnouncements: true,
         weeklyDigest: true,
+        weeklyAdvice: true,
         unsubscribedAll: false,
         digestSections: {
           savedThisWeek: true,
