@@ -20,6 +20,7 @@ const subs: SubRow[] = [];
 const events: { webhookId: string; type: string }[] = [];
 const users: { clerkUserId: string; email: string; username: string }[] = [];
 let noteCount = 0;
+const usage: { clerkUserId: string; savesUsed: number }[] = [];
 
 const { unwrapWebhook, checkoutCreate, portalCreate } = vi.hoisted(() => ({
   unwrapWebhook: vi.fn(),
@@ -91,6 +92,23 @@ vi.mock("../src/models/notes.js", () => ({
   Links: {},
 }));
 
+vi.mock("../src/models/saveUsage.js", () => ({
+  SaveUsage: {
+    findOne: async (query: { clerkUserId: string }) =>
+      usage.find((row) => row.clerkUserId === query.clerkUserId) ?? null,
+    create: async (doc: { clerkUserId: string; savesUsed: number }) => {
+      if (usage.some((row) => row.clerkUserId === doc.clerkUserId)) {
+        const error = new Error("duplicate") as Error & { code: number };
+        error.code = 11000;
+        throw error;
+      }
+      const row = { clerkUserId: doc.clerkUserId, savesUsed: doc.savesUsed };
+      usage.push(row);
+      return row;
+    },
+  },
+}));
+
 const { createApp } = await import("../src/app.js");
 const app = createApp();
 
@@ -111,6 +129,7 @@ describe("billing", () => {
     subs.length = 0;
     events.length = 0;
     users.length = 0;
+    usage.length = 0;
     noteCount = 0;
     unwrapWebhook.mockReset();
     checkoutCreate.mockReset();

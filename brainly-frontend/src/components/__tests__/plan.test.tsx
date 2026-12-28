@@ -79,6 +79,11 @@ describe("plan payments", () => {
     expect(screen.getByText("$5")).toBeInTheDocument();
     expect(screen.getByText("$4 / month")).toBeInTheDocument();
     expect(screen.getByText("$12 (one-time)")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "2 of 50 saves used. Deleting a save does not give one back.",
+      ),
+    ).toBeInTheDocument();
 
     await waitFor(() =>
       expect(axios.get).toHaveBeenCalledWith(

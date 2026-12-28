@@ -21,7 +21,8 @@ export async function createNote(title: string, link: string, token?: string): P
   });
 
   if (!res.ok) {
-    throw new Error(`Failed to create note: ${res.status}`);
+    const body = (await res.json().catch(() => null)) as { msg?: string } | null;
+    throw new Error(body?.msg || `Failed to create note: ${res.status}`);
   }
 }
 

@@ -15,14 +15,19 @@ import {
   LuUser,
 } from "react-icons/lu";
 import { SUPPORT_EMAIL } from "../config";
-import { fetchEmailPrefs, fetchShareLinks, patchEmailPrefs } from "../lib/api";
+import {
+  fetchBilling,
+  fetchEmailPrefs,
+  fetchShareLinks,
+  patchEmailPrefs,
+} from "../lib/api";
 import { useSettingsDialog } from "./settings/useSettingsDialog";
 import type { SettingsSection } from "./settings/settingsDialogContext";
 import { useTheme } from "../theme/useTheme";
 import type { ThemePreference } from "../theme/themeContext";
 
-/** Saves included in the free plan — the denominator on the usage band. */
-const FREE_PLAN_LIMIT = 100;
+/** Shown only before billing has loaded. The server is the source of the cap. */
+const FREE_PLAN_LIMIT = 50;
 
 const THEME_CYCLE: ThemePreference[] = ["light", "dark", "system"];
 const THEME_LABEL: Record<ThemePreference, string> = {
@@ -148,7 +153,9 @@ const MenuRow = ({
 };
 
 interface AccountMenuProps {
-  /** Saves made so far — the numerator on the free-plan usage band. */
+  /** Bumps after a successful save so the lifetime count is fetched again. */
+  usageEpoch?: number;
+  /** Current library size. Used only if billing usage has not loaded. */
   savedCount?: number;
   /** Where the store listing lives. Omitted: the row points at the in-app page. */
   extensionUrl?: string;
@@ -164,6 +171,7 @@ interface AccountMenuProps {
  * pays nothing for it.
  */
 export const AccountMenu = ({
+  usageEpoch = 0,
   savedCount,
   extensionUrl,
   helpUrl = `mailto:${SUPPORT_EMAIL}`,
@@ -176,6 +184,11 @@ export const AccountMenu = ({
   const { open: openSettingsDialog } = useSettingsDialog();
 
   const [open, setOpen] = useState(false);
+  const [usage, setUsage] = useState<{
+    plan: "free" | "premium";
+    used: number;
+    limit: number | null;
+  } | null>(null);
   const [weeklyEmail, setWeeklyEmail] = useState<boolean | null>(null);
   const [isPublic, setIsPublic] = useState<boolean | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -205,6 +218,40 @@ export const AccountMenu = ({
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const token = await getToken();
+        const snapshot = await fetchBilling(token);
+        if (!cancelled) {
+          setUsage({
+            plan: snapshot.plan,
+            used: snapshot.noteCount,
+            limit: snapshot.noteLimit,
+          });
+        }
+      } catch {
+        if (!cancelled) setUsage(null);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, usageEpoch]);
+
+  const planLabel = usage?.plan === "premium" ? "Premium" : "Free plan";
+  const usageLabel =
+    usage?.plan === "premium"
+      ? "Premium"
+      : usage
+        ? `Free · ${usage.used} of ${usage.limit ?? FREE_PLAN_LIMIT} saves`
+        : savedCount !== undefined
+          ? `Free · ${savedCount} of ${FREE_PLAN_LIMIT} saves`
+          : "Free";
 
   // Re-read on each open so a change made in the settings dialog shows here,
   // and never mid-open: `getToken` changes identity every render, so an
@@ -277,7 +324,7 @@ export const AccountMenu = ({
             {name}
           </span>
           <span className="block truncate text-[11px] text-fg-muted">
-            Free plan
+            {planLabel}
           </span>
         </span>
         <LuChevronsUpDown size={14} className="shrink-0 text-fg-subtle" />
@@ -303,10 +350,7 @@ export const AccountMenu = ({
           {/* Plan and usage */}
           <div className="mx-0.5 mb-0.5 flex items-center justify-between gap-2 rounded-lg bg-accent-soft px-3 py-2">
             <span className="truncate text-[12px] text-accent-soft-fg">
-              Free
-              {savedCount !== undefined
-                ? ` · ${savedCount} of ${FREE_PLAN_LIMIT} saves`
-                : ""}
+              {usageLabel}
             </span>
             <button
               type="button"

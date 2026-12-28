@@ -7,7 +7,7 @@ import type { ContentType } from "../lib/notes";
 interface CreateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: { title: string; link: string }) => void;
+  onSubmit: (data: { title: string; link: string }) => void | Promise<void | string>;
 }
 
 export const CreateModal = ({ isOpen, onClose, onSubmit }: CreateModalProps) => {
@@ -17,8 +17,7 @@ export const CreateModal = ({ isOpen, onClose, onSubmit }: CreateModalProps) => 
 
     if (!isOpen) return null;
 
-    const handleSubmit = () => {
-        // Validation
+    const handleSubmit = async () => {
         if (!title.trim()) {
             setError("Title is required");
             return;
@@ -28,9 +27,12 @@ export const CreateModal = ({ isOpen, onClose, onSubmit }: CreateModalProps) => 
             return;
         }
 
-        // Clear error and submit
         setError("");
-        onSubmit({ title: title.trim(), link: link.trim() })
+        const message = await onSubmit({ title: title.trim(), link: link.trim() });
+        if (message) {
+            setError(message);
+            return;
+        }
 
         setTitle("");
         setLink("");

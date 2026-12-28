@@ -1,4 +1,5 @@
 import { Notes } from "../models/notes.js";
+import { SaveUsage } from "../models/saveUsage.js";
 import {
   Subscription,
   SUBSCRIPTION_STATUSES,
@@ -34,6 +35,73 @@ export function freeNoteLimit(): number {
   return parsed;
 }
 
+/**
+ * Lifetime successful saves. The first read seeds the counter from notes that
+ * still exist, because deletes made before this counter shipped were not recorded.
+ * After that, only a successful save increases it.
+ */
+export async function lifetimeSaveCount(clerkUserId: string): Promise<number> {
+  const existing = await SaveUsage.findOne({ clerkUserId });
+  if (existing) return existing.savesUsed;
+  return seedSaveUsage(clerkUserId);
+}
+
+async function seedSaveUsage(clerkUserId: string): Promise<number> {
+  const counted = await Notes.countDocuments({ userId: clerkUserId });
+  try {
+    const created = await SaveUsage.create({ clerkUserId, savesUsed: counted });
+    return created.savesUsed;
+  } catch (error) {
+    if (!isDuplicateKey(error)) throw error;
+    const row = await SaveUsage.findOne({ clerkUserId });
+    return row?.savesUsed ?? counted;
+  }
+}
+
+export type ReserveResult =
+  | { allowed: true; savesUsed: number }
+  | { allowed: false; savesUsed: number; limit: number };
+
+/**
+ * Hold one save before the note is written.
+ * Free accounts stop at the cap. Premium is not capped, and the counter still
+ * increases so a later return to free does not start over at zero.
+ */
+export async function reserveSave(clerkUserId: string): Promise<ReserveResult> {
+  await lifetimeSaveCount(clerkUserId);
+  const subscription = await Subscription.findOne({ clerkUserId });
+  const premium = isPremium(subscription, new Date());
+
+  if (premium) {
+    const updated = await SaveUsage.findOneAndUpdate(
+      { clerkUserId },
+      { $inc: { savesUsed: 1 } },
+      { new: true },
+    );
+    return { allowed: true, savesUsed: updated?.savesUsed ?? 0 };
+  }
+
+  const limit = freeNoteLimit();
+  const updated = await SaveUsage.findOneAndUpdate(
+    { clerkUserId, savesUsed: { $lt: limit } },
+    { $inc: { savesUsed: 1 } },
+    { new: true },
+  );
+  if (!updated) {
+    const row = await SaveUsage.findOne({ clerkUserId });
+    return { allowed: false, savesUsed: row?.savesUsed ?? limit, limit };
+  }
+  return { allowed: true, savesUsed: updated.savesUsed };
+}
+
+/** Give the held save back when the note itself failed to write. */
+export async function releaseSave(clerkUserId: string): Promise<void> {
+  await SaveUsage.updateOne(
+    { clerkUserId, savesUsed: { $gt: 0 } },
+    { $inc: { savesUsed: -1 } },
+  );
+}
+
 /** Where Dodo sends the browser after checkout or the customer portal. */
 export function appReturnUrl(): string {
   const base = (
@@ -51,6 +119,7 @@ export type BillingMe = {
   status: SubscriptionStatus | null;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
+  /** Successful saves ever made. Deletes do not reduce this. */
   noteCount: number;
   /** Null when Premium, because new saves are not capped. */
   noteLimit: number | null;
@@ -64,7 +133,7 @@ export type BillingMe = {
 export async function billingSnapshot(clerkUserId: string): Promise<BillingMe> {
   const subscription = await Subscription.findOne({ clerkUserId });
   const premium = isPremium(subscription, new Date());
-  const noteCount = await Notes.countDocuments({ userId: clerkUserId });
+  const noteCount = await lifetimeSaveCount(clerkUserId);
 
   return {
     plan: premium ? "premium" : "free",

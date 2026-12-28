@@ -4,6 +4,7 @@ import { Notes, Links, ILink, ShareScope } from "../models/notes.js";
 import { Collection } from "../models/collection.js";
 import { requireAuth, getAuth } from "../middlewares/auth.js";
 import { generateRandom, getSourceDomain, normalizeTags } from "../utils/util.js";
+import { releaseSave, reserveSave } from "../services/billing.js";
 
 const router = Router();
 
@@ -71,20 +72,37 @@ router.post(
         return res.status(401).json({ msg: "Not authenticated" });
       }
 
-      const created = await Notes.create({
-        title: title,
-        content: link,
-        userId: userId,
-        note: note,
-        tags: normalizeTags(tags),
-        collectionId: collectionId || null,
-        sourceDomain: getSourceDomain(link ?? ""),
-      });
+      const gate = await reserveSave(userId);
+      if (!gate.allowed) {
+        return res.status(403).json({
+          msg: `The free plan includes ${gate.limit} saves. Deleting a save does not give one back.`,
+          code: "save_limit",
+          savesUsed: gate.savesUsed,
+          saveLimit: gate.limit,
+        });
+      }
 
-      return res.json({
-        msg: "success",
-        post: created,
-      });
+      try {
+        const created = await Notes.create({
+          title: title,
+          content: link,
+          userId: userId,
+          note: note,
+          tags: normalizeTags(tags),
+          collectionId: collectionId || null,
+          sourceDomain: getSourceDomain(link ?? ""),
+        });
+
+        return res.json({
+          msg: "success",
+          post: created,
+        });
+      } catch (error) {
+        await releaseSave(userId);
+        return res.json({
+          err: error,
+        });
+      }
     } catch (error) {
       return res.json({
         err: error,

@@ -133,7 +133,7 @@ export const PlanSettings = () => {
         </p>
         {billing && !premium && (
           <p className="plan-usage text-fg-muted">
-            {billing.noteCount} of {freeLimit} saves used on the free plan.
+            {billing.noteCount} of {freeLimit} saves used. Deleting a save does not give one back.
           </p>
         )}
         {premium && renews && (
