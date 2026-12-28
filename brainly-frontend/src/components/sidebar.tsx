@@ -27,8 +27,10 @@ interface SidebarProps {
   onFilterChange?: (filter: ContentFilter) => void;
   /** Notes with no tags yet — the number shown on the Inbox badge. */
   inboxCount?: number;
-  /** Total saves — the usage figure in the account menu. */
+  /** Total saves — fallback usage figure before billing has loaded. */
   savedCount?: number;
+  /** Increments after a successful save so the lifetime count refreshes. */
+  usageEpoch?: number;
   collections?: Collection[];
   tags?: Tag[];
   /** Collections and tags are still in flight; show placeholders, not "none". */
@@ -108,6 +110,7 @@ export const Sidebar = ({
   onFilterChange,
   inboxCount = 0,
   savedCount,
+  usageEpoch = 0,
   collections = [],
   tags = [],
   isLoading = false,
@@ -262,7 +265,7 @@ export const Sidebar = ({
       </div>
 
       <div data-tour-id="sidebar-account">
-        <AccountMenu savedCount={savedCount} />
+        <AccountMenu savedCount={savedCount} usageEpoch={usageEpoch} />
       </div>
 
     </aside>

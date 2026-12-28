@@ -53,6 +53,8 @@ vi.mock("../src/models/notes.js", () => {
       rows.forEach((row) => applyUpdate(row, update));
       return { modifiedCount: rows.length };
     },
+    countDocuments: async (query: Record<string, unknown> = {}) =>
+      notesStore.filter((n) => matches(n, query)).length,
   };
 
   const Links = {
@@ -96,6 +98,66 @@ vi.mock("../src/models/notes.js", () => {
   return { Notes, Links };
 });
 
+type UsageRow = { clerkUserId: string; savesUsed: number };
+const usageStore: UsageRow[] = [];
+let premiumUser = false;
+
+vi.mock("../src/models/saveUsage.js", () => ({
+  SaveUsage: {
+    findOne: async (query: { clerkUserId: string }) =>
+      usageStore.find((row) => row.clerkUserId === query.clerkUserId) ?? null,
+    create: async (doc: UsageRow) => {
+      if (usageStore.some((row) => row.clerkUserId === doc.clerkUserId)) {
+        const error = new Error("duplicate") as Error & { code: number };
+        error.code = 11000;
+        throw error;
+      }
+      const row = { clerkUserId: doc.clerkUserId, savesUsed: doc.savesUsed };
+      usageStore.push(row);
+      return row;
+    },
+    findOneAndUpdate: async (
+      query: { clerkUserId: string; savesUsed?: { $lt?: number; $gt?: number } },
+      update: { $inc?: { savesUsed?: number } },
+    ) => {
+      const row = usageStore.find((item) => item.clerkUserId === query.clerkUserId);
+      if (!row) return null;
+      const below = query.savesUsed?.$lt;
+      if (below != null && !(row.savesUsed < below)) return null;
+      const above = query.savesUsed?.$gt;
+      if (above != null && !(row.savesUsed > above)) return null;
+      row.savesUsed += update.$inc?.savesUsed ?? 0;
+      return row;
+    },
+    updateOne: async (
+      query: { clerkUserId: string; savesUsed?: { $gt?: number } },
+      update: { $inc?: { savesUsed?: number } },
+    ) => {
+      const row = usageStore.find((item) => item.clerkUserId === query.clerkUserId);
+      if (!row) return { modifiedCount: 0 };
+      const above = query.savesUsed?.$gt;
+      if (above != null && !(row.savesUsed > above)) return { modifiedCount: 0 };
+      row.savesUsed += update.$inc?.savesUsed ?? 0;
+      return { modifiedCount: 1 };
+    },
+  },
+}));
+
+vi.mock("../src/models/subscription.js", async () => {
+  const actual = await vi.importActual<typeof import("../src/models/subscription.js")>(
+    "../src/models/subscription.js",
+  );
+  return {
+    ...actual,
+    Subscription: {
+      findOne: async () =>
+        premiumUser
+          ? { status: "active", currentPeriodEnd: null, pastDueEndsAt: null }
+          : null,
+    },
+  };
+});
+
 // Import after mocks so routes see the mocked models
 const { createApp } = await import("../src/app.js");
 const app = createApp();
@@ -119,6 +181,9 @@ describe("notes routes", () => {
   beforeEach(() => {
     notesStore.length = 0;
     linksStore.length = 0;
+    usageStore.length = 0;
+    premiumUser = false;
+    process.env.FREE_NOTE_LIMIT = "50";
   });
 
   it("GET /notes requires auth", async () => {
@@ -163,6 +228,50 @@ describe("notes routes", () => {
     expect(notesStore[0].tags).toEqual(["sysdesign", "apis"]);
     expect(notesStore[0].note).toBe("worth rereading");
     expect(notesStore[0].sourceDomain).toBe("example.com");
+  });
+
+  it("stops a free account at its lifetime save cap", async () => {
+    process.env.FREE_NOTE_LIMIT = "1";
+
+    const first = await request(app)
+      .post("/notes/create-note")
+      .set("x-user-id", userId)
+      .send({ title: "One", link: "https://example.com/one" });
+    expect(first.status).toBe(200);
+
+    await request(app).delete(`/notes/${notesStore[0]._id}`).set("x-user-id", userId);
+    expect(notesStore).toHaveLength(0);
+
+    const second = await request(app)
+      .post("/notes/create-note")
+      .set("x-user-id", userId)
+      .send({ title: "Two", link: "https://example.com/two" });
+
+    expect(second.status).toBe(403);
+    expect(second.body.code).toBe("save_limit");
+    expect(second.body.savesUsed).toBe(1);
+    expect(second.body.saveLimit).toBe(1);
+    expect(notesStore).toHaveLength(0);
+    expect(usageStore[0].savesUsed).toBe(1);
+  });
+
+  it("does not cap saves while premium is active", async () => {
+    process.env.FREE_NOTE_LIMIT = "1";
+    premiumUser = true;
+
+    const first = await request(app)
+      .post("/notes/create-note")
+      .set("x-user-id", userId)
+      .send({ title: "One", link: "https://example.com/one" });
+    const second = await request(app)
+      .post("/notes/create-note")
+      .set("x-user-id", userId)
+      .send({ title: "Two", link: "https://example.com/two" });
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(notesStore).toHaveLength(2);
+    expect(usageStore[0].savesUsed).toBe(2);
   });
 
   it("DELETE /notes/:id deletes a note", async () => {

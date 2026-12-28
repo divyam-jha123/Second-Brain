@@ -18,6 +18,7 @@ import { FeatureSwitcher } from "./landing/FeatureSwitcher";
 import { ServiceCards } from "./landing/ServiceCards";
 import { IntegrationFlow } from "./landing/IntegrationFlow";
 import { SecurityBand } from "./landing/SecurityBand";
+import { Pricing } from "./landing/Pricing";
 import { ClosingCTA } from "./landing/ClosingCTA";
 
 /**
@@ -169,7 +170,8 @@ export const BrainExpoLanding = () => {
       {/*
         Header that morphs on scroll. At the top of the page it's a full-width
         flat bar with a bottom rule; past 40px it contracts to a floating white
-        pill (max 820px, rounded, drop shadow, pill CTA). Every morphing property
+        pill (max 1080px, wide enough for Pricing, rounded, drop shadow, pill
+        CTA). Every morphing property
         animates together on one 620ms eased transition, so scrolling back up
         reverses it. Width/radius/shadow/background/border/padding are driven by
         inline style off `scrolled`; Tailwind handles the static bits.
@@ -180,7 +182,7 @@ export const BrainExpoLanding = () => {
           style={{
             transitionDuration: MORPH,
             transitionTimingFunction: MORPH_EASE,
-            maxWidth: scrolled ? "820px" : "100%",
+            maxWidth: scrolled ? "1080px" : "100%",
             marginTop: scrolled ? "12px" : "0px",
             borderStyle: "solid",
             borderWidth: "1px",
@@ -202,19 +204,20 @@ export const BrainExpoLanding = () => {
               paddingBottom: scrolled ? "8px" : "12px",
             }}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
               <span style={{ color: BRAND_MARK }}>
                 <BrainExpoLogo size="lg" />
               </span>
               <span className="text-xl font-bold tracking-tight text-[#0F172A]">Brain Expo</span>
             </div>
 
-            <div className="hidden md:flex items-center gap-8">
+            <div className="hidden shrink-0 md:flex items-center gap-8 whitespace-nowrap">
               {[
                 ["Features", "#tour"],
                 ["Products", "#products"],
                 ["Integrations", "#integrations"],
                 ["Security", "#security"],
+                ["Pricing", "#pricing"],
                 ].map(([label, href]) => (
                 <a
                   key={href}
@@ -226,7 +229,7 @@ export const BrainExpoLanding = () => {
               ))}
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-3">
               <button
                 type="button"
                 className="md:hidden inline-flex items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-[#0F172A] hover:bg-[#F8FAFC] transition min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
@@ -279,6 +282,7 @@ export const BrainExpoLanding = () => {
               ["Products", "#products"],
               ["Integrations", "#integrations"],
               ["Security", "#security"],
+              ["Pricing", "#pricing"],
               ].map(([label, href]) => (
               <a
                 key={href}
@@ -420,9 +424,11 @@ export const BrainExpoLanding = () => {
       {/* ---------- Integrations (pull -> hub -> push) ---------- */}
       <IntegrationFlow />
 
+      {/* ---------- Pricing ---------- */}
+      <Pricing />
+
       {/* ---------- Security (revocable-link demo) ---------- */}
       <SecurityBand />
-
       {/* ---------- Closing CTA ---------- */}
       <ClosingCTA />
 
@@ -444,9 +450,9 @@ export const BrainExpoLanding = () => {
             </div>
 
             {/*
-              Only destinations that exist. Pricing, a blog, a community and the
-              social accounts were all links to nothing — a dead link costs more
-              trust than an absent one.
+              Only destinations that exist. A blog, a community and the social
+              accounts were all links to nothing — a dead link costs more trust
+              than an absent one.
             */}
             <FooterCol
               title="PRODUCT"
@@ -455,6 +461,7 @@ export const BrainExpoLanding = () => {
                 { label: "Save anything", href: "#features" },
                 { label: "Integrations", href: "#integrations" },
                 { label: "Security", href: "#security" },
+                { label: "Pricing", href: "#pricing" },
               ]}
             />
             <FooterCol

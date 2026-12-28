@@ -24,18 +24,3 @@ export const DataSettings = ({ onNotify }: StubProps) => (
   </>
 );
 
-export const PlanSettings = ({ onNotify }: StubProps) => (
-  <>
-    <SettingsHeader title="Plan" description="Your plan, usage and billing." />
-    <ComingSoon
-      summary="BrainExpo is free while it's being built, with no limit on what you save."
-      planned={[
-        "See how much you've saved and how it's growing",
-        "Paid plans, if and when there are any",
-        "Invoices and payment method",
-      ]}
-      eta="Nothing to do here yet — you won't be charged for anything you're using today."
-      onNotify={onNotify}
-    />
-  </>
-);

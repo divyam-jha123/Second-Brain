@@ -80,6 +80,7 @@ const makeOptimisticNote = (data: CreateNotePayload): Note => ({
 
 export const Dashboard = () => {
   const [isModalOpen, setModalOpen] = useState(false);
+  const [usageEpoch, setUsageEpoch] = useState(0);
   const [isShareModalOpen, setShareModalOpen] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   // Both start true: on first paint nothing has been fetched yet, so the
@@ -212,7 +213,7 @@ export const Dashboard = () => {
     getSidebarData();
   }, [getSidebarData]);
 
-  const createNote = async (data: CreateNotePayload) => {
+  const createNote = async (data: CreateNotePayload): Promise<string | void> => {
     const optimisticNote = makeOptimisticNote(data);
     setNotes((prev) => [optimisticNote, ...prev]);
 
@@ -227,9 +228,17 @@ export const Dashboard = () => {
         },
         withCredentials: true,
       });
+      setUsageEpoch((epoch) => epoch + 1);
     } catch (error) {
       setNotes((prev) => prev.filter((note) => note._id !== optimisticNote._id));
       console.error("Error creating note:", error);
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        const msg = error.response.data?.msg;
+        return typeof msg === "string"
+          ? msg
+          : "The free plan includes 50 saves. Deleting a save does not give one back.";
+      }
+      return "Could not save that. Try again.";
     }
   };
 
@@ -337,6 +346,7 @@ export const Dashboard = () => {
           }}
           inboxCount={inboxCount}
           savedCount={notes.length}
+          usageEpoch={usageEpoch}
           collections={collections}
           tags={tags}
           isLoading={isLoadingSidebar}

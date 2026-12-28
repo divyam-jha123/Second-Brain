@@ -47,6 +47,7 @@ export const getOrCreateEmailPrefs = async (
 export const serializePrefs = (pref: IEmailPreference) => ({
   featureAnnouncements: pref.featureAnnouncements,
   weeklyDigest: pref.weeklyDigest,
+  weeklyAdvice: pref.weeklyAdvice,
   unsubscribedAll: pref.unsubscribedAll,
   digestSections: pref.digestSections,
   digestDay: pref.digestDay,
@@ -61,6 +62,7 @@ export const serializePrefs = (pref: IEmailPreference) => ({
 export const DEFAULT_PREFS = {
   featureAnnouncements: true,
   weeklyDigest: true,
+  weeklyAdvice: true,
   unsubscribedAll: false,
   digestSections: {
     savedThisWeek: true,

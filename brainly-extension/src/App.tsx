@@ -63,7 +63,12 @@ function App() {
       setStatus("Saved to Brain Expo!");
     } catch (err) {
       console.error(err);
-      setStatus("Failed to save. Please sign in on Brain Expo and try again.");
+      const message = err instanceof Error ? err.message : "";
+      setStatus(
+        message.includes("free plan")
+          ? message
+          : "Failed to save. Please sign in on Brain Expo and try again.",
+      );
     }
   };
 
