@@ -257,3 +257,55 @@ export const patchEmailPrefs = async (
 export const sendDigestNow = async (token: string | null): Promise<void> => {
   await axios.post(`${API_URL}/email/send-now`, {}, authConfig(token));
 };
+
+export type BillingPlan = "free" | "premium";
+
+export type BillingSnapshot = {
+  plan: BillingPlan;
+  status: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  noteCount: number;
+  noteLimit: number | null;
+  entitlements: {
+    extension: boolean;
+    unlimitedNotes: boolean;
+    weeklyAdvice: boolean;
+  };
+};
+
+export type CheckoutPlan = "monthly" | "lifetime";
+
+export const fetchBilling = async (
+  token: string | null,
+): Promise<BillingSnapshot> => {
+  const res = await axios.get(`${API_URL}/billing/me`, authConfig(token));
+  return res.data;
+};
+
+export const startCheckout = async (
+  token: string | null,
+  plan: CheckoutPlan,
+): Promise<string> => {
+  const res = await axios.post(
+    `${API_URL}/billing/checkout`,
+    { plan },
+    authConfig(token),
+  );
+  const url = res.data?.checkoutUrl;
+  if (typeof url !== "string" || url.length === 0) {
+    throw new Error("Checkout did not return a url");
+  }
+  return url;
+};
+
+export const openBillingPortal = async (
+  token: string | null,
+): Promise<string> => {
+  const res = await axios.post(`${API_URL}/billing/portal`, {}, authConfig(token));
+  const url = res.data?.portalUrl;
+  if (typeof url !== "string" || url.length === 0) {
+    throw new Error("Portal did not return a url");
+  }
+  return url;
+};

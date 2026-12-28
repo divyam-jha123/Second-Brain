@@ -18,7 +18,8 @@ import { ExtensionSettings } from "./extension";
 import { SharingSettings } from "./sharing";
 import { TagSettings } from "./tags";
 import { EmailSettings } from "./email";
-import { DataSettings, PlanSettings } from "./stubs";
+import { DataSettings } from "./stubs";
+import { PlanSettings } from "./plan";
 import { SettingsErrorBoundary } from "./SettingsErrorBoundary";
 import type { SettingsSection } from "./settingsDialogContext";
 
@@ -46,7 +47,7 @@ const PANES: Record<SettingsSection, (notify: () => void) => ReactNode> = {
   tags: () => <TagSettings />,
   extension: () => <ExtensionSettings />,
   data: (notify) => <DataSettings onNotify={notify} />,
-  plan: (notify) => <PlanSettings onNotify={notify} />,
+  plan: () => <PlanSettings />,
 };
 
 interface SettingsDialogProps {
@@ -106,7 +107,11 @@ export const SettingsDialog = ({
         aria-modal="true"
         aria-label="Settings"
         tabIndex={-1}
-        className="relative flex h-[min(680px,88vh)] w-full max-w-[900px] flex-col overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_24px_64px_-16px_rgb(0_0_0/0.5)] outline-none animate-scaleIn md:flex-row"
+        className={`relative flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_24px_64px_-16px_rgb(0_0_0/0.5)] outline-none animate-scaleIn md:flex-row ${
+          section === "plan"
+            ? "h-[min(860px,92vh)] max-w-[1080px]"
+            : "h-[min(680px,88vh)] max-w-[900px]"
+        }`}
       >
         <nav className="shrink-0 border-b border-line px-3 py-4 md:w-[210px] md:border-b-0 md:border-r md:py-6">
           <h2 className="hidden px-2 pb-3 text-lg font-semibold text-fg md:block">
@@ -133,7 +138,9 @@ export const SettingsDialog = ({
         </nav>
 
         <div className="min-w-0 flex-1 overflow-y-auto px-6 py-6 md:px-8">
-          <div className="mx-auto max-w-[560px]">
+            <div
+              className={`mx-auto ${section === "plan" ? "max-w-[740px]" : "max-w-[560px]"}`}
+            >
             <SettingsErrorBoundary key={section}>
               {PANES[section](() => onSectionChange("notifications"))}
             </SettingsErrorBoundary>

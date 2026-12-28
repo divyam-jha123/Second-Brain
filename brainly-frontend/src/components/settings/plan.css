@@ -1,0 +1,456 @@
+/* Plan colors live here so they ship even when a new file is not in the
+   Tailwind scan yet. Light and dark are both specified. */
+
+.plan-stage {
+  position: relative;
+}
+
+.plan-stage::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: -1.5rem;
+  right: -1.5rem;
+  left: -1.5rem;
+  height: 11.5rem;
+  background:
+    radial-gradient(13rem 8rem at 0% 0%, rgb(167 243 208 / 0.55), transparent 70%),
+    radial-gradient(15rem 9rem at 100% 0%, rgb(196 181 253 / 0.5), transparent 72%);
+  pointer-events: none;
+}
+
+.plan-header,
+.plan-grid,
+.plan-banner-row,
+.plan-alert {
+  position: relative;
+  z-index: 1;
+}
+
+.plan-header {
+  max-width: 36rem;
+  margin-inline: auto;
+  padding-inline: 0.25rem;
+  text-align: center;
+}
+
+.plan-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+  padding: 0.28rem 0.7rem 0.3rem;
+  border-radius: 999px;
+  background: #d8f5e6;
+  color: #0b6b3a;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.plan-title {
+  font-size: clamp(1.55rem, 2.6vw, 1.9rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.plan-lede {
+  max-width: 46ch;
+  margin: 0.65rem auto 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.plan-usage {
+  margin-top: 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.plan-mark {
+  display: none;
+}
+
+.plan-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  align-items: stretch;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.25rem 1.25rem 1.15rem;
+  border-radius: 1rem;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.plan-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.plan-card-head h2,
+.plan-card-head h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.plan-icon {
+  display: flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.7rem;
+}
+
+.plan-muted {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.plan-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem 0.5rem;
+  margin-top: 1.15rem;
+  min-height: 2.75rem;
+}
+
+.plan-price {
+  font-size: 2.45rem;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.plan-cadence {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.plan-strike {
+  margin-left: 0.35rem;
+  font-size: 0.875rem;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.plan-pill {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin-top: 0.9rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.plan-features {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-top: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.plan-features li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.plan-check {
+  flex-shrink: 0;
+}
+
+.plan-monthly .plan-check {
+  color: #0d7a45;
+}
+
+.plan-lifetime .plan-check {
+  color: #6d28d9;
+}
+
+.plan-cta,
+.plan-cta-line {
+  display: inline-flex;
+  width: 100%;
+  min-height: 2.85rem;
+  margin-top: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.plan-card .plan-cta,
+.plan-card .plan-cta-line {
+  margin-top: auto;
+}
+
+.plan-monthly {
+  border-color: #8fceb0;
+  background: #e7f7ee;
+  color: #143026;
+}
+
+.plan-lifetime {
+  border-color: #d4c6fb;
+  background: #f7f4ff;
+  color: #2c2348;
+}
+
+.plan-monthly .plan-icon {
+  background: #cfeedd;
+  color: #0d7a45;
+}
+
+.plan-lifetime .plan-icon {
+  background: #e6defe;
+  color: #6d28d9;
+}
+
+.plan-monthly .plan-muted,
+.plan-monthly .plan-strike {
+  color: #3d6b52;
+}
+
+.plan-lifetime .plan-muted,
+.plan-lifetime .plan-strike {
+  color: #655684;
+}
+
+.plan-monthly .plan-price,
+.plan-monthly .plan-cadence {
+  color: #0d7a45;
+}
+
+.plan-lifetime .plan-price,
+.plan-lifetime .plan-cadence {
+  color: #6d28d9;
+}
+
+.plan-monthly .plan-pill {
+  background: #c9eedb;
+  color: #085c34;
+}
+
+.plan-lifetime .plan-pill {
+  background: #e4d9ff;
+  color: #4c1d95;
+}
+
+.plan-cta {
+  background: #12110f;
+  color: #ffffff;
+}
+
+.plan-cta:hover:not(:disabled) {
+  background: #2a2926;
+}
+
+.plan-cta:focus-visible,
+.plan-cta-line:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.plan-cta-line {
+  border: 1.5px solid #c4b5fd;
+  background: #ffffff;
+  color: #3b2768;
+}
+
+.plan-cta-line:hover:not(:disabled) {
+  background: #f3eefe;
+}
+
+.plan-banner-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+}
+
+.plan-banner-copy {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.plan-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: rgb(255 255 255 / 0.72);
+}
+
+.plan-chip-icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+}
+
+.plan-chip-pill {
+  align-self: flex-start;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.plan-banner {
+  background: #f3eefe;
+  color: #3b2768;
+}
+
+@media (min-width: 640px) {
+  .plan-stage .plan-header {
+    padding-inline: 4.5rem;
+  }
+
+  .plan-mark {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    top: 0.15rem;
+    right: 0;
+    width: 92px;
+    pointer-events: none;
+  }
+
+  .plan-banner-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .plan-chip-pill {
+    align-self: center;
+  }
+}
+
+@media (min-width: 720px) {
+  .plan-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.dark .plan-stage::before {
+  background:
+    radial-gradient(13rem 8rem at 0% 0%, rgb(16 78 48 / 0.55), transparent 70%),
+    radial-gradient(15rem 9rem at 100% 0%, rgb(68 48 130 / 0.5), transparent 72%);
+}
+
+.dark .plan-kicker {
+  background: #143526;
+  color: #86efac;
+}
+
+.dark .plan-monthly {
+  border-color: #1f6b45;
+  background: #0d1f16;
+  color: #d1fae5;
+}
+
+.dark .plan-lifetime {
+  border-color: #5b4a9a;
+  background: #161228;
+  color: #e4dcff;
+}
+
+.dark .plan-monthly .plan-icon,
+.dark .plan-monthly .plan-pill {
+  background: #143526;
+  color: #86efac;
+}
+
+.dark .plan-lifetime .plan-icon,
+.dark .plan-lifetime .plan-pill {
+  background: #2a2150;
+  color: #c4b5fd;
+}
+
+.dark .plan-monthly .plan-check {
+  color: #86efac;
+}
+
+.dark .plan-lifetime .plan-check {
+  color: #c4b5fd;
+}
+
+.dark .plan-monthly .plan-muted,
+.dark .plan-monthly .plan-strike {
+  color: #6ee7b7;
+}
+
+.dark .plan-lifetime .plan-muted,
+.dark .plan-lifetime .plan-strike {
+  color: #c4b5fd;
+}
+
+.dark .plan-monthly .plan-price,
+.dark .plan-monthly .plan-cadence {
+  color: #6ee7b7;
+}
+
+.dark .plan-lifetime .plan-price,
+.dark .plan-lifetime .plan-cadence {
+  color: #c4b5fd;
+}
+
+.dark .plan-cta {
+  background: #f4f4f5;
+  color: #12110f;
+}
+
+.dark .plan-cta:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+.dark .plan-cta-line {
+  border-color: #7c6aed;
+  background: transparent;
+  color: #e4dcff;
+}
+
+.dark .plan-cta-line:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.dark .plan-banner {
+  background: #221b3d;
+  color: #e4dcff;
+}
+
+.dark .plan-chip {
+  background: rgb(255 255 255 / 0.1);
+}
