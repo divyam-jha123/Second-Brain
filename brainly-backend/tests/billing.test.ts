@@ -22,6 +22,26 @@ type SubRow = {
 const subs: SubRow[] = [];
 const events: { webhookId: string; type: string }[] = [];
 const users: { clerkUserId: string; email: string; username: string }[] = [];
+type PendingRow = {
+  _id: string;
+  email: string;
+  dodoCustomerId?: string;
+  dodoSubscriptionId?: string;
+  dodoProductId?: string;
+  lifetime?: boolean;
+  dodoLifetimePaymentId?: string;
+  status?: string;
+  currentPeriodEnd?: Date | null;
+  previousBillingDate?: Date | null;
+  chargeAmount?: number | null;
+  cardNetwork?: string | null;
+  cardLastFour?: string | null;
+  cancelAtPeriodEnd?: boolean;
+  pastDueEndsAt?: Date | null;
+  lastEventAt?: Date | null;
+  claimedAt?: Date | null;
+};
+const pending: PendingRow[] = [];
 let noteCount = 0;
 const usage: { clerkUserId: string; savesUsed: number }[] = [];
 
@@ -110,8 +130,75 @@ vi.mock("../src/models/subscription.js", async () => {
 
 vi.mock("../src/models/user.js", () => ({
   User: {
-    findOne: async (query: { clerkUserId: string }) =>
-      users.find((user) => user.clerkUserId === query.clerkUserId) ?? null,
+    findOne: async (query: {
+      clerkUserId?: string;
+      email?: { $regex: string; $options: string };
+    }) => {
+      if (query.clerkUserId) {
+        return users.find((user) => user.clerkUserId === query.clerkUserId) ?? null;
+      }
+      if (query.email?.$regex) {
+        const pattern = new RegExp(query.email.$regex, query.email.$options);
+        return users.find((user) => pattern.test(user.email)) ?? null;
+      }
+      return null;
+    },
+  },
+}));
+
+vi.mock("../src/models/pendingPurchase.js", () => ({
+  PendingPurchase: {
+    find: async (query: { email?: string; claimedAt?: null }) =>
+      pending.filter((row) => {
+        if (query.email && row.email !== query.email) return false;
+        if (query.claimedAt === null && row.claimedAt != null) return false;
+        return true;
+      }),
+    findOne: async (query: {
+      dodoSubscriptionId?: string;
+      dodoLifetimePaymentId?: string;
+    }) =>
+      pending.find((row) => {
+        if (query.dodoSubscriptionId) return row.dodoSubscriptionId === query.dodoSubscriptionId;
+        if (query.dodoLifetimePaymentId) {
+          return row.dodoLifetimePaymentId === query.dodoLifetimePaymentId;
+        }
+        return false;
+      }) ?? null,
+    findOneAndUpdate: async (
+      query: { dodoSubscriptionId?: string; dodoLifetimePaymentId?: string },
+      update: { $set: Partial<PendingRow> },
+      options?: { upsert?: boolean },
+    ) => {
+      let row = pending.find((item) => {
+        if (query.dodoSubscriptionId) return item.dodoSubscriptionId === query.dodoSubscriptionId;
+        if (query.dodoLifetimePaymentId) {
+          return item.dodoLifetimePaymentId === query.dodoLifetimePaymentId;
+        }
+        return false;
+      });
+      if (!row) {
+        if (!options?.upsert) return null;
+        row = { _id: `pending_${pending.length + 1}`, email: update.$set.email ?? "" };
+        pending.push(row);
+      }
+      Object.assign(row, update.$set);
+      return row;
+    },
+    updateOne: async (
+      query: { _id?: string; dodoLifetimePaymentId?: string },
+      update: { $set: Partial<PendingRow> },
+    ) => {
+      const row = pending.find((item) => {
+        if (query._id) return item._id === query._id;
+        if (query.dodoLifetimePaymentId) {
+          return item.dodoLifetimePaymentId === query.dodoLifetimePaymentId;
+        }
+        return false;
+      });
+      if (row) Object.assign(row, update.$set);
+      return row;
+    },
   },
 }));
 
@@ -159,6 +246,7 @@ describe("billing", () => {
     subs.length = 0;
     events.length = 0;
     users.length = 0;
+    pending.length = 0;
     usage.length = 0;
     noteCount = 0;
     unwrapWebhook.mockReset();
@@ -319,6 +407,69 @@ describe("billing", () => {
       metadata: { clerkUserId: userId },
       return_url: "http://localhost:5173/dashboard",
     });
+  });
+
+  it("starts a landing-page checkout without an account", async () => {
+    checkoutCreate.mockResolvedValue({ checkout_url: "https://checkout.dodopayments.com/guest" });
+
+    const res = await request(app).post("/billing/checkout/guest").send({ plan: "monthly" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ checkoutUrl: "https://checkout.dodopayments.com/guest" });
+    expect(checkoutCreate).toHaveBeenCalledWith({
+      product_cart: [{ product_id: productId, quantity: 1 }],
+      metadata: { source: "landing" },
+      return_url: "http://localhost:5173/sign-up?checkout=paid",
+      cancel_url: "http://localhost:5173/",
+    });
+  });
+
+  it("holds a landing-page subscription until that email signs in", async () => {
+    users.length = 0;
+    unwrapWebhook.mockReturnValue({
+      type: "subscription.active",
+      timestamp: "2026-06-15T12:00:00.000Z",
+      data: subscriptionData({
+        metadata: { source: "landing" },
+        customer: { customer_id: "cus_1", email: "Buyer@Example.com" },
+      }),
+    });
+
+    expect((await postWebhook("wh_guest")).status).toBe(200);
+    expect(subs).toHaveLength(0);
+    expect(pending[0]).toMatchObject({
+      email: "buyer@example.com",
+      dodoSubscriptionId: "sub_1",
+      status: "active",
+    });
+
+    users.push({
+      clerkUserId: userId,
+      email: "buyer@example.com",
+      username: "Buyer",
+    });
+
+    const me = await asUser(request(app).get("/billing/me"));
+    expect(me.status).toBe(200);
+    expect(me.body.plan).toBe("premium");
+    expect(me.body.interval).toBe("monthly");
+    expect(subs[0]?.clerkUserId).toBe(userId);
+    expect(pending[0]?.claimedAt).toBeInstanceOf(Date);
+  });
+
+  it("attaches a landing-page payment when the email already has an account", async () => {
+    unwrapWebhook.mockReturnValue({
+      type: "subscription.active",
+      timestamp: "2026-06-15T12:00:00.000Z",
+      data: subscriptionData({
+        metadata: {},
+        customer: { customer_id: "cus_1", email: "ADA@example.com" },
+      }),
+    });
+
+    expect((await postWebhook("wh_known_email")).status).toBe(200);
+    expect(pending).toHaveLength(0);
+    expect(subs[0]).toMatchObject({ clerkUserId: userId, status: "active" });
   });
 
   it("refuses checkout without a known plan", async () => {

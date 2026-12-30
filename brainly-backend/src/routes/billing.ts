@@ -7,6 +7,7 @@ import {
   applyBillingEvent,
   billingSnapshot,
   createCheckout,
+  createGuestCheckout,
   createPortalLink,
   recordWebhook,
   webhookAlreadyProcessed,
@@ -89,6 +90,21 @@ export async function billingWebhook(req: Request, res: Response) {
     return res.status(500).json({ msg: "Webhook processing failed" });
   }
 }
+
+router.post("/checkout/guest", async (req: Request, res: Response) => {
+  const plan = req.body?.plan;
+  if (plan !== "monthly" && plan !== "lifetime") {
+    return res.status(400).json({ msg: "Choose monthly or lifetime" });
+  }
+
+  try {
+    const checkoutUrl = await createGuestCheckout(plan);
+    return res.json({ checkoutUrl });
+  } catch (error) {
+    console.error("Dodo guest checkout failed", error);
+    return res.status(502).json({ msg: "Could not start checkout" });
+  }
+});
 
 router.post("/checkout", requireAuth(), async (req: Request, res: Response) => {
   const { userId } = getAuth(req);

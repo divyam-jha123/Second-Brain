@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
 import { SignIn, SignUp, useAuth } from '@clerk/react';
 import { Analytics } from '@vercel/analytics/react';
 import { Dashboard } from './components/dashboard';
@@ -34,20 +34,12 @@ export default function App() {
 
         <Route
           path="/sign-in/*"
-          element={
-            <div className="flex items-center justify-center min-h-screen bg-bg">
-              <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" forceRedirectUrl="/dashboard" />
-            </div>
-          }
+          element={<AccountGate mode="sign-in" />}
         />
 
         <Route
           path="/sign-up/*"
-          element={
-            <div className="flex items-center justify-center min-h-screen bg-bg">
-              <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" forceRedirectUrl="/dashboard" />
-            </div>
-          }
+          element={<AccountGate mode="sign-up" />}
         />
 
         <Route path="/share/:hash" element={<SharedDashboard />} />
@@ -62,6 +54,39 @@ export default function App() {
       <Analytics />
     </BrowserRouter>
   )
+}
+
+function AccountGate({ mode }: { mode: "sign-in" | "sign-up" }) {
+  const [params] = useSearchParams();
+  const paid = params.get("checkout") === "paid" || params.get("status") === "succeeded";
+  const signInUrl = paid ? "/sign-in?checkout=paid" : "/sign-in";
+  const signUpUrl = paid ? "/sign-up?checkout=paid" : "/sign-up";
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-bg px-4 py-10">
+      {paid && (
+        <p className="max-w-md text-center text-sm text-fg">
+          Payment received. Create an account, or sign in, with the same email
+          you used at checkout. Premium is added to that account.
+        </p>
+      )}
+      {mode === "sign-in" ? (
+        <SignIn
+          routing="path"
+          path="/sign-in"
+          signUpUrl={signUpUrl}
+          forceRedirectUrl="/dashboard"
+        />
+      ) : (
+        <SignUp
+          routing="path"
+          path="/sign-up"
+          signInUrl={signInUrl}
+          forceRedirectUrl="/dashboard"
+        />
+      )}
+    </div>
+  );
 }
 
 function HomePage() {

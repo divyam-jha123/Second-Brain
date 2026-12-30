@@ -1,4 +1,5 @@
 import { Notes } from "../models/notes.js";
+import { PendingPurchase, type IPendingPurchase } from "../models/pendingPurchase.js";
 import { SaveUsage } from "../models/saveUsage.js";
 import {
   Subscription,
@@ -6,6 +7,7 @@ import {
   isPremium,
   type SubscriptionStatus,
 } from "../models/subscription.js";
+import { User } from "../models/user.js";
 import { WebhookEvent } from "../models/webhookEvent.js";
 import {
   getDodoClient,
@@ -108,16 +110,24 @@ export async function releaseSave(clerkUserId: string): Promise<void> {
   );
 }
 
-/** Where Dodo sends the browser after checkout or the customer portal. */
-export function appReturnUrl(): string {
-  const base = (
+function appBase(): string {
+  return (
     process.env.APP_URL ||
     process.env.CORS_ORIGINS?.split(",")[0] ||
     "http://localhost:5173"
   )
     .trim()
     .replace(/\/$/, "");
-  return `${base}/dashboard`;
+}
+
+/** Where Dodo sends the browser after a signed-in checkout or the customer portal. */
+export function appReturnUrl(): string {
+  return `${appBase()}/dashboard`;
+}
+
+/** Where Dodo sends a landing-page buyer who has not signed in yet. */
+export function guestReturnUrl(): string {
+  return `${appBase()}/sign-up?checkout=paid`;
 }
 
 export type BillingMe = {
@@ -147,6 +157,12 @@ export type BillingMe = {
 };
 
 export async function billingSnapshot(clerkUserId: string): Promise<BillingMe> {
+  try {
+    await claimPendingPurchases(clerkUserId);
+  } catch (error) {
+    console.error("Could not claim a landing-page purchase", error);
+  }
+
   const found = await Subscription.findOne({ clerkUserId });
   const subscription = await rememberCycle(found);
   const premium = isPremium(subscription, new Date());
@@ -204,6 +220,28 @@ export async function createCheckout(
   return session.checkout_url;
 }
 
+/** Checkout from the public pricing section. The buyer is matched by email after they sign up. */
+export async function createGuestCheckout(plan: CheckoutPlan) {
+  const productId = productIdForPlan(plan);
+  if (!productId) {
+    const variable = plan === "lifetime" ? "DODO_LIFETIME_PRODUCT_ID" : "DODO_MONTHLY_PRODUCT_ID";
+    throw new Error(`${variable} is not set`);
+  }
+
+  const session = await getDodoClient().checkoutSessions.create({
+    product_cart: [{ product_id: productId, quantity: 1 }],
+    metadata: { source: "landing" },
+    return_url: guestReturnUrl(),
+    cancel_url: `${appBase()}/`,
+  });
+
+  if (!session.checkout_url) {
+    throw new Error("Dodo checkout session did not return a url");
+  }
+
+  return session.checkout_url;
+}
+
 export async function createPortalLink(dodoCustomerId: string) {
   const session = await getDodoClient().customers.customerPortal.create(dodoCustomerId, {
     return_url: appReturnUrl(),
@@ -221,7 +259,7 @@ type SubscriptionEventData = {
   product_id?: string;
   status?: string;
   metadata?: Record<string, string> | null;
-  customer?: { customer_id?: string } | null;
+  customer?: { customer_id?: string; email?: string } | null;
   customer_id?: string;
   next_billing_date?: string | null;
   previous_billing_date?: string | null;
@@ -254,9 +292,187 @@ function asDate(value: unknown): Date | null {
   return null;
 }
 
+type CheckoutBuyer = {
+  metadata?: Record<string, string> | null;
+  customer?: { customer_id?: string; email?: string } | null;
+  customer_id?: string;
+  subscription_id?: string;
+};
+
+function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+async function buyerEmail(data: CheckoutBuyer): Promise<string | null> {
+  const direct = data.customer?.email?.trim();
+  if (direct) return normalizeEmail(direct);
+  const customerId = data.customer?.customer_id || data.customer_id;
+  if (!customerId) return null;
+  try {
+    const customer = await getDodoClient().customers.retrieve(customerId);
+    const email = customer.email?.trim();
+    return email ? normalizeEmail(email) : null;
+  } catch (error) {
+    console.error("Could not read the Dodo customer", error);
+    return null;
+  }
+}
+
+async function userIdForEmail(email: string): Promise<string | null> {
+  const user = await User.findOne({
+    email: { $regex: `^${escapeRegex(email)}$`, $options: "i" },
+  });
+  return user?.clerkUserId ?? null;
+}
+
+/**
+ * Signed-in checkout puts the Clerk id in metadata.
+ * A landing-page checkout is tied to whoever later signs in with the same email.
+ */
+async function identifyBuyer(
+  data: CheckoutBuyer,
+): Promise<{ clerkUserId: string | null; email: string | null }> {
+  const fromMetadata = data.metadata?.clerkUserId;
+  if (typeof fromMetadata === "string" && fromMetadata.length > 0) {
+    return { clerkUserId: fromMetadata, email: null };
+  }
+
+  if (data.subscription_id) {
+    const known = await Subscription.findOne({ dodoSubscriptionId: data.subscription_id });
+    if (known?.clerkUserId) return { clerkUserId: known.clerkUserId, email: null };
+  }
+
+  const email = await buyerEmail(data);
+  if (!email) return { clerkUserId: null, email: null };
+  return { clerkUserId: await userIdForEmail(email), email };
+}
+
+async function parkedEmail(data: CheckoutBuyer, email: string | null): Promise<string | null> {
+  if (email) return email;
+  if (!data.subscription_id) return null;
+  const parked = await PendingPurchase.findOne({ dodoSubscriptionId: data.subscription_id });
+  return parked?.email ?? null;
+}
+
+function subscriptionFields(
+  data: SubscriptionEventData,
+  eventAt: Date,
+): Record<string, unknown> {
+  const customerId = data.customer?.customer_id || data.customer_id;
+  return {
+    ...(customerId ? { dodoCustomerId: customerId } : {}),
+    dodoSubscriptionId: data.subscription_id,
+    dodoProductId: data.product_id,
+    status: data.status,
+    currentPeriodEnd: asDate(data.next_billing_date),
+    previousBillingDate: asDate(data.previous_billing_date),
+    ...(typeof data.recurring_pre_tax_amount === "number"
+      ? { chargeAmount: data.recurring_pre_tax_amount }
+      : {}),
+    cancelAtPeriodEnd: Boolean(data.cancel_at_next_billing_date),
+    pastDueEndsAt: data.status === "past_due" ? asDate(data.past_due_ends_at) : null,
+    lastEventAt: eventAt,
+  };
+}
+
+async function parkSubscription(email: string, data: SubscriptionEventData, eventAt: Date) {
+  const current = await PendingPurchase.findOne({ dodoSubscriptionId: data.subscription_id });
+  const currentEventAt = asDate(current?.lastEventAt);
+  if (currentEventAt && currentEventAt.getTime() > eventAt.getTime()) return;
+
+  await PendingPurchase.findOneAndUpdate(
+    { dodoSubscriptionId: data.subscription_id },
+    { $set: { email, ...subscriptionFields(data, eventAt) } },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+}
+
+async function parkLifetime(
+  email: string,
+  paymentId: string,
+  productId: string,
+  customerId: string | undefined,
+  eventAt: Date,
+) {
+  const current = await PendingPurchase.findOne({ dodoLifetimePaymentId: paymentId });
+  const currentEventAt = asDate(current?.lastEventAt);
+  if (currentEventAt && currentEventAt.getTime() > eventAt.getTime()) return;
+
+  await PendingPurchase.findOneAndUpdate(
+    { dodoLifetimePaymentId: paymentId },
+    {
+      $set: {
+        email,
+        lifetime: true,
+        dodoLifetimePaymentId: paymentId,
+        dodoProductId: productId,
+        ...(customerId ? { dodoCustomerId: customerId } : {}),
+        lastEventAt: eventAt,
+      },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+}
+
+function claimPatch(row: IPendingPurchase): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  if (row.dodoCustomerId) patch.dodoCustomerId = row.dodoCustomerId;
+  if (row.cardLastFour) patch.cardLastFour = row.cardLastFour;
+  if (row.cardNetwork) patch.cardNetwork = row.cardNetwork;
+  if (typeof row.chargeAmount === "number") patch.chargeAmount = row.chargeAmount;
+  if (row.lastEventAt) patch.lastEventAt = row.lastEventAt;
+
+  if (row.dodoSubscriptionId) {
+    patch.dodoSubscriptionId = row.dodoSubscriptionId;
+    patch.dodoProductId = row.dodoProductId;
+    patch.status = row.status;
+    patch.currentPeriodEnd = row.currentPeriodEnd ?? null;
+    patch.previousBillingDate = row.previousBillingDate ?? null;
+    patch.cancelAtPeriodEnd = Boolean(row.cancelAtPeriodEnd);
+    patch.pastDueEndsAt = row.pastDueEndsAt ?? null;
+  }
+
+  if (row.dodoLifetimePaymentId) {
+    patch.lifetime = Boolean(row.lifetime);
+    patch.dodoLifetimePaymentId = row.dodoLifetimePaymentId;
+    if (row.dodoProductId) patch.dodoProductId = row.dodoProductId;
+  }
+
+  return patch;
+}
+
+/** Attach a landing-page payment once an account exists for that email. */
+export async function claimPendingPurchases(clerkUserId: string) {
+  const user = await User.findOne({ clerkUserId });
+  if (!user?.email) return;
+
+  const email = normalizeEmail(user.email);
+  const rows = (await PendingPurchase.find({ email, claimedAt: null })).slice().sort(
+    (a, b) => (asDate(a.lastEventAt)?.getTime() ?? 0) - (asDate(b.lastEventAt)?.getTime() ?? 0),
+  );
+
+  let current = await Subscription.findOne({ clerkUserId });
+  for (const row of rows) {
+    const rowAt = asDate(row.lastEventAt)?.getTime() ?? 0;
+    const currentAt = asDate(current?.lastEventAt)?.getTime() ?? 0;
+    if (rowAt >= currentAt) {
+      current = await Subscription.findOneAndUpdate(
+        { clerkUserId },
+        { $set: { clerkUserId, ...claimPatch(row) } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+    }
+    await PendingPurchase.updateOne({ _id: row._id }, { $set: { claimedAt: new Date() } });
+  }
+}
+
 /**
  * Upsert the subscription from a verified webhook.
- * The Clerk user comes only from metadata we set at checkout.
+ * The Clerk user comes from checkout metadata, or from the email on a landing-page payment.
  * An event older than `lastEventAt` does not change the row.
  */
 export async function applySubscriptionEvent(
@@ -276,22 +492,19 @@ export async function applySubscriptionEvent(
     return "ignored";
   }
 
-  let clerkUserId = data.metadata?.clerkUserId;
-  if (typeof clerkUserId !== "string" || clerkUserId.length === 0) {
-    // A cancel from the billing portal often omits the checkout metadata.
-    // The subscription id was stored when the plan first became active.
-    if (!data.subscription_id) return "ignored";
-    const known = await Subscription.findOne({
-      dodoSubscriptionId: data.subscription_id,
-    });
-    clerkUserId = known?.clerkUserId;
-  }
-  if (typeof clerkUserId !== "string" || clerkUserId.length === 0) {
-    return "ignored";
-  }
-
   if (!data.subscription_id || !isSubscriptionStatus(data.status)) {
     throw new Error(`Subscription webhook ${event.type} is missing id or status`);
+  }
+
+  const buyer = await identifyBuyer(data);
+  let clerkUserId = buyer.clerkUserId;
+  if (!clerkUserId) {
+    const email = await parkedEmail(data, buyer.email);
+    if (!email) {
+      throw new Error("Subscription webhook is missing the customer email");
+    }
+    await parkSubscription(email, data, eventAt);
+    return "applied";
   }
 
   const current = await Subscription.findOne({ clerkUserId });
@@ -300,28 +513,9 @@ export async function applySubscriptionEvent(
     return "stale";
   }
 
-  const customerId = data.customer?.customer_id || data.customer_id;
-
   await Subscription.findOneAndUpdate(
     { clerkUserId },
-    {
-      $set: {
-        clerkUserId,
-        ...(customerId ? { dodoCustomerId: customerId } : {}),
-        dodoSubscriptionId: data.subscription_id,
-        dodoProductId: data.product_id,
-        status: data.status,
-        currentPeriodEnd: asDate(data.next_billing_date),
-        previousBillingDate: asDate(data.previous_billing_date),
-        ...(typeof data.recurring_pre_tax_amount === "number"
-          ? { chargeAmount: data.recurring_pre_tax_amount }
-          : {}),
-        cancelAtPeriodEnd: Boolean(data.cancel_at_next_billing_date),
-        pastDueEndsAt:
-          data.status === "past_due" ? asDate(data.past_due_ends_at) : null,
-        lastEventAt: eventAt,
-      },
-    },
+    { $set: { clerkUserId, ...subscriptionFields(data, eventAt) } },
     { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
   );
 
@@ -331,7 +525,7 @@ export async function applySubscriptionEvent(
 type PaymentEventData = {
   payment_id?: string;
   metadata?: Record<string, string> | null;
-  customer?: { customer_id?: string } | null;
+  customer?: { customer_id?: string; email?: string } | null;
   product_cart?: Array<{ product_id?: string }> | null;
   card_last_four?: string | null;
   card_network?: string | null;
@@ -368,12 +562,25 @@ export async function applyLifetimePayment(
   );
   if (!boughtLifetime) return "ignored";
 
-  const clerkUserId = data.metadata?.clerkUserId;
-  if (typeof clerkUserId !== "string" || clerkUserId.length === 0) {
-    return "ignored";
-  }
   if (!data.payment_id) {
     throw new Error("Lifetime payment webhook is missing payment_id");
+  }
+
+  const buyer = await identifyBuyer(data);
+  const clerkUserId = buyer.clerkUserId;
+  if (!clerkUserId) {
+    const email = await parkedEmail(data, buyer.email);
+    if (!email) {
+      throw new Error("Lifetime payment webhook is missing the customer email");
+    }
+    await parkLifetime(
+      email,
+      data.payment_id,
+      lifetimeProduct,
+      data.customer?.customer_id,
+      eventAt,
+    );
+    return "applied";
   }
 
   const current = await Subscription.findOne({ clerkUserId });
@@ -413,7 +620,17 @@ export async function applyLifetimeRefund(
   if (data.is_partial || !data.payment_id) return "ignored";
 
   const current = await Subscription.findOne({ dodoLifetimePaymentId: data.payment_id });
-  if (!current?.lifetime) return "ignored";
+  if (!current?.lifetime) {
+    const parked = await PendingPurchase.findOne({ dodoLifetimePaymentId: data.payment_id });
+    if (!parked?.lifetime) return "ignored";
+    const parkedAt = asDate(parked.lastEventAt);
+    if (parkedAt && parkedAt.getTime() > eventAt.getTime()) return "stale";
+    await PendingPurchase.updateOne(
+      { _id: parked._id },
+      { $set: { lifetime: false, lastEventAt: eventAt } },
+    );
+    return "applied";
+  }
 
   const currentEventAt = asDate(current.lastEventAt);
   if (currentEventAt && currentEventAt.getTime() > eventAt.getTime()) {

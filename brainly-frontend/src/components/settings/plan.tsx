@@ -186,39 +186,7 @@ export const PlanSettings = () => {
         )}
       </header>
 
-      <div className="plan-grid">
-        <PlanCard
-          tone="green"
-          icon={<LuCalendar size={18} />}
-          name="Monthly Plan"
-          blurb="Perfect for regular learners"
-          price="$2"
-          cadence="/ month"
-          was="$4 / month"
-          offer="Launch Offer — 50% off!"
-          features={MONTHLY_FEATURES}
-          actionLabel="Subscribe Monthly"
-          disabled={busy !== null}
-          pending={busy === "monthly"}
-          onAction={() => go("monthly")}
-        />
-        <PlanCard
-          tone="violet"
-          icon={<LuCrown size={18} />}
-          name="Lifetime Access"
-          blurb="One-time payment. Forever."
-          price="$5"
-          cadence="(one-time)"
-          was="$12 (one-time)"
-          offer="Launch Offer — 58% off!"
-          features={LIFETIME_FEATURES}
-          actionLabel="Get Lifetime Access"
-          disabled={busy !== null}
-          pending={busy === "lifetime"}
-          onAction={() => go("lifetime")}
-          outlined
-        />
-      </div>
+      <PlanOfferGrid busy={busy} onSelect={(plan) => go(plan)} />
 
       {error && (
         <p role="alert" className="plan-alert mt-4 text-center text-sm text-danger">
@@ -477,6 +445,50 @@ const ProPerks = ({ noteCount }: { noteCount: number }) => (
     </div>
   </div>
 );
+
+export function PlanOfferGrid({
+  busy,
+  onSelect,
+}: {
+  busy: Busy;
+  onSelect: (plan: CheckoutPlan) => void;
+}) {
+  return (
+    <div className="plan-grid">
+      <PlanCard
+        tone="green"
+        icon={<LuCalendar size={18} />}
+        name="Monthly Plan"
+        blurb="Perfect for regular learners"
+        price="$2"
+        cadence="/ month"
+        was="$4 / month"
+        offer="Launch Offer — 50% off!"
+        features={MONTHLY_FEATURES}
+        actionLabel="Subscribe Monthly"
+        disabled={busy !== null}
+        pending={busy === "monthly"}
+        onAction={() => onSelect("monthly")}
+      />
+      <PlanCard
+        tone="violet"
+        icon={<LuCrown size={18} />}
+        name="Lifetime Access"
+        blurb="One-time payment. Forever."
+        price="$5"
+        cadence="(one-time)"
+        was="$12 (one-time)"
+        offer="Launch Offer — 58% off!"
+        features={LIFETIME_FEATURES}
+        actionLabel="Get Lifetime Access"
+        disabled={busy !== null}
+        pending={busy === "lifetime"}
+        onAction={() => onSelect("lifetime")}
+        outlined
+      />
+    </div>
+  );
+}
 
 const PlanCard = ({
   tone,

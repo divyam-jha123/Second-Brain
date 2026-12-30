@@ -300,7 +300,16 @@ export const startCheckout = async (
     { plan },
     authConfig(token),
   );
-  const url = res.data?.checkoutUrl;
+  return checkoutUrl(res.data?.checkoutUrl);
+};
+
+/** Public pricing. Dodo collects the email, and Premium is attached after sign-up. */
+export const startGuestCheckout = async (plan: CheckoutPlan): Promise<string> => {
+  const res = await axios.post(`${API_URL}/billing/checkout/guest`, { plan });
+  return checkoutUrl(res.data?.checkoutUrl);
+};
+
+const checkoutUrl = (url: unknown): string => {
   if (typeof url !== "string" || url.length === 0) {
     throw new Error("Checkout did not return a url");
   }
