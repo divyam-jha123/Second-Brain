@@ -5,6 +5,7 @@ import { Dashboard } from './components/dashboard';
 import { SharedDashboard } from './components/sharedDashboard';
 import { BrainExpoLanding } from './components/BrainExpoLanding';
 import { SettingsDialogProvider } from './components/settings/SettingsDialogProvider';
+import { BillingProvider } from './billing/BillingProvider';
 import { Unsubscribe } from './pages/Unsubscribe';
 import { TermsOfService } from './pages/Terms';
 import { PrivacyPolicy } from './pages/Privacy';
@@ -14,6 +15,7 @@ import { Loader } from './icons/loader';
 export default function App() {
   return (
     <BrowserRouter>
+      <BillingProvider>
       <SettingsDialogProvider>
         <Routes>
         <Route
@@ -56,6 +58,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </SettingsDialogProvider>
+      </BillingProvider>
       <Analytics />
     </BrowserRouter>
   )

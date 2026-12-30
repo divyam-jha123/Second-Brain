@@ -4,14 +4,15 @@ import { User } from "../models/user.js";
 import { Subscription } from "../models/subscription.js";
 import { unwrapWebhook, type WebhookHeaders } from "../services/dodo.js";
 import {
-  applySubscriptionEvent,
+  applyBillingEvent,
   billingSnapshot,
   createCheckout,
   createPortalLink,
   recordWebhook,
   webhookAlreadyProcessed,
-  type SubscriptionWebhook,
+  type BillingWebhook,
 } from "../services/billing.js";
+import type { CheckoutPlan } from "../services/dodo.js";
 
 const router = Router();
 
@@ -26,7 +27,7 @@ function rawBody(body: unknown): string {
   return "";
 }
 
-function eventInstant(event: SubscriptionWebhook, headerTimestamp: string): Date | null {
+function eventInstant(event: BillingWebhook, headerTimestamp: string): Date | null {
   if (event.timestamp) {
     const parsed = new Date(event.timestamp);
     if (!Number.isNaN(parsed.getTime())) return parsed;
@@ -62,9 +63,9 @@ export async function billingWebhook(req: Request, res: Response) {
     "webhook-timestamp": headerValue(req.headers["webhook-timestamp"]),
   };
 
-  let event: SubscriptionWebhook;
+  let event: BillingWebhook;
   try {
-    event = unwrapWebhook(rawBody(req.body), headers) as SubscriptionWebhook;
+    event = unwrapWebhook(rawBody(req.body), headers) as BillingWebhook;
   } catch (error) {
     console.error("Dodo webhook signature failed", error);
     return res.status(401).json({ msg: "Invalid signature" });
@@ -80,7 +81,7 @@ export async function billingWebhook(req: Request, res: Response) {
       throw new Error("Webhook has no timestamp");
     }
 
-    await applySubscriptionEvent(event, eventAt);
+    await applyBillingEvent(event, eventAt);
     await recordWebhook(webhookId, event.type);
     return res.status(200).json({ received: true });
   } catch (error) {
@@ -101,7 +102,17 @@ router.post("/checkout", requireAuth(), async (req: Request, res: Response) => {
       return res.status(409).json({ msg: "Sync the user before checkout" });
     }
 
-    const checkoutUrl = await createCheckout(userId, user.email, user.username);
+    const plan = req.body?.plan;
+    if (plan !== "monthly" && plan !== "lifetime") {
+      return res.status(400).json({ msg: "Choose monthly or lifetime" });
+    }
+
+    const checkoutUrl = await createCheckout(
+      userId,
+      user.email,
+      plan as CheckoutPlan,
+      user.username,
+    );
     return res.json({ checkoutUrl });
   } catch (error) {
     console.error("Dodo checkout failed", error);

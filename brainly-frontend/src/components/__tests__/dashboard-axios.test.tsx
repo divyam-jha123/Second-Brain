@@ -6,6 +6,7 @@ import { API_URL } from "../../config";
 import { MemoryRouter } from "react-router-dom";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { SettingsDialogProvider } from "../settings/SettingsDialogProvider";
+import { BillingProvider } from "../../billing/BillingProvider";
 
 vi.mock("axios");
 
@@ -17,21 +18,48 @@ const userMock = {
 };
 
 vi.mock("@clerk/react", () => ({
-  useAuth: () => ({ getToken: getTokenMock }),
+  useAuth: () => ({
+    getToken: getTokenMock,
+    isSignedIn: true,
+    isLoaded: true,
+  }),
   useUser: () => ({ user: userMock }),
   useClerk: () => ({ signOut: vi.fn() }),
 }));
 
 describe("Dashboard axios connectivity", () => {
   it("calls GET /notes with Bearer token on mount", async () => {
-    vi.mocked(axios.get).mockResolvedValueOnce({ data: { post: [] } });
+    vi.mocked(axios.get).mockImplementation(async (url) => {
+      if (String(url).includes("/billing/me")) {
+        return {
+          data: {
+            plan: "free",
+            interval: null,
+            status: null,
+            currentPeriodEnd: null,
+            cancelAtPeriodEnd: false,
+            renewal: null,
+            noteCount: 0,
+            noteLimit: 50,
+            entitlements: {
+              extension: false,
+              unlimitedNotes: false,
+              weeklyAdvice: false,
+            },
+          },
+        };
+      }
+      return { data: { post: [] } };
+    });
 
     render(
     <ThemeProvider>
-      <MemoryRouter>
-        <SettingsDialogProvider>
-          <Dashboard />
-        </SettingsDialogProvider>
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <BillingProvider>
+          <SettingsDialogProvider>
+            <Dashboard />
+          </SettingsDialogProvider>
+        </BillingProvider>
       </MemoryRouter>
     </ThemeProvider>
     );

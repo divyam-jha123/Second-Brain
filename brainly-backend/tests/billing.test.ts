@@ -3,12 +3,15 @@ import request from "supertest";
 
 const userId = "user_test_1";
 const productId = "pdt_premium";
+const lifetimeId = "pdt_lifetime";
 
 type SubRow = {
   clerkUserId: string;
   dodoCustomerId?: string;
   dodoSubscriptionId?: string;
   dodoProductId?: string;
+  lifetime?: boolean;
+  dodoLifetimePaymentId?: string;
   status?: string;
   currentPeriodEnd?: Date | null;
   cancelAtPeriodEnd?: boolean;
@@ -30,7 +33,13 @@ const { unwrapWebhook, checkoutCreate, portalCreate } = vi.hoisted(() => ({
 
 vi.mock("../src/services/dodo.js", () => ({
   unwrapWebhook,
-  premiumProductId: () => process.env.DODO_PREMIUM_PRODUCT_ID?.trim() || null,
+  monthlyProductId: () => process.env.DODO_MONTHLY_PRODUCT_ID?.trim() || null,
+  lifetimeProductId: () => process.env.DODO_LIFETIME_PRODUCT_ID?.trim() || null,
+  productIdForPlan: (plan: string) =>
+    (plan === "lifetime"
+      ? process.env.DODO_LIFETIME_PRODUCT_ID
+      : process.env.DODO_MONTHLY_PRODUCT_ID
+    )?.trim() || null,
   getDodoClient: () => ({
     checkoutSessions: { create: checkoutCreate },
     customers: { customerPortal: { create: portalCreate } },
@@ -60,8 +69,29 @@ vi.mock("../src/models/subscription.js", async () => {
   return {
     ...actual,
     Subscription: {
-      findOne: async (query: { clerkUserId: string }) =>
-        subs.find((row) => row.clerkUserId === query.clerkUserId) ?? null,
+      findOne: async (query: {
+        clerkUserId?: string;
+        dodoLifetimePaymentId?: string;
+        dodoSubscriptionId?: string;
+      }) =>
+        subs.find((row) => {
+          if (query.clerkUserId && row.clerkUserId !== query.clerkUserId) return false;
+          if (
+            query.dodoLifetimePaymentId &&
+            row.dodoLifetimePaymentId !== query.dodoLifetimePaymentId
+          ) {
+            return false;
+          }
+          if (
+            query.dodoSubscriptionId &&
+            row.dodoSubscriptionId !== query.dodoSubscriptionId
+          ) {
+            return false;
+          }
+          return Boolean(
+            query.clerkUserId || query.dodoLifetimePaymentId || query.dodoSubscriptionId,
+          );
+        }) ?? null,
       findOneAndUpdate: async (
         query: { clerkUserId: string },
         update: { $set: SubRow },
@@ -136,7 +166,8 @@ describe("billing", () => {
     portalCreate.mockReset();
     process.env.DODO_PAYMENTS_WEBHOOK_KEY = "whsec_test";
     process.env.DODO_PAYMENTS_API_KEY = "dodo_test_key";
-    process.env.DODO_PREMIUM_PRODUCT_ID = productId;
+    process.env.DODO_MONTHLY_PRODUCT_ID = productId;
+    process.env.DODO_LIFETIME_PRODUCT_ID = lifetimeId;
     process.env.APP_URL = "http://localhost:5173";
     process.env.FREE_NOTE_LIMIT = "50";
     users.push({
@@ -198,6 +229,33 @@ describe("billing", () => {
     expect(subs[0]?.lastEventAt?.toISOString()).toBe("2026-06-15T12:00:00.000Z");
   });
 
+  it("applies a cancel that no longer carries the clerk id", async () => {
+    unwrapWebhook
+      .mockReturnValueOnce({
+        type: "subscription.active",
+        timestamp: "2026-06-15T12:00:00.000Z",
+        data: subscriptionData({ status: "active" }),
+      })
+      .mockReturnValueOnce({
+        type: "subscription.cancelled",
+        timestamp: "2026-06-16T12:00:00.000Z",
+        data: subscriptionData({
+          status: "cancelled",
+          metadata: {},
+          cancel_at_next_billing_date: true,
+        }),
+      });
+
+    expect((await postWebhook("wh_active")).status).toBe(200);
+    expect((await postWebhook("wh_cancel")).status).toBe(200);
+
+    expect(subs[0]).toMatchObject({
+      clerkUserId: userId,
+      status: "cancelled",
+      cancelAtPeriodEnd: true,
+    });
+  });
+
   it("ignores a subscription for a different product", async () => {
     unwrapWebhook.mockReturnValue({
       type: "subscription.active",
@@ -237,21 +295,107 @@ describe("billing", () => {
     expect(subs[0]?.pastDueEndsAt?.toISOString()).toBe("2026-06-20T00:00:00.000Z");
   });
 
-  it("starts checkout for the signed-in user and the premium product", async () => {
+  it("starts checkout for the plan that was chosen", async () => {
     checkoutCreate.mockResolvedValue({ checkout_url: "https://checkout.dodopayments.com/session" });
 
-    const res = await asUser(
-      request(app).post("/billing/checkout").send({ product_id: "pdt_other" }),
+    const monthly = await asUser(
+      request(app).post("/billing/checkout").send({ plan: "monthly" }),
+    );
+    const lifetime = await asUser(
+      request(app).post("/billing/checkout").send({ plan: "lifetime" }),
     );
 
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ checkoutUrl: "https://checkout.dodopayments.com/session" });
-    expect(checkoutCreate).toHaveBeenCalledWith({
+    expect(monthly.status).toBe(200);
+    expect(lifetime.status).toBe(200);
+    expect(checkoutCreate).toHaveBeenNthCalledWith(1, {
       product_cart: [{ product_id: productId, quantity: 1 }],
       customer: { email: "ada@example.com", name: "Ada" },
       metadata: { clerkUserId: userId },
       return_url: "http://localhost:5173/dashboard",
     });
+    expect(checkoutCreate).toHaveBeenNthCalledWith(2, {
+      product_cart: [{ product_id: lifetimeId, quantity: 1 }],
+      customer: { email: "ada@example.com", name: "Ada" },
+      metadata: { clerkUserId: userId },
+      return_url: "http://localhost:5173/dashboard",
+    });
+  });
+
+  it("refuses checkout without a known plan", async () => {
+    const res = await asUser(
+      request(app).post("/billing/checkout").send({ product_id: "pdt_other" }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(checkoutCreate).not.toHaveBeenCalled();
+  });
+
+  it("grants premium from a lifetime payment and removes it on a full refund", async () => {
+    unwrapWebhook.mockReturnValueOnce({
+      type: "payment.succeeded",
+      timestamp: "2026-06-15T12:00:00.000Z",
+      data: {
+        payment_id: "pay_life",
+        metadata: { clerkUserId: userId },
+        customer: { customer_id: "cus_1" },
+        product_cart: [{ product_id: lifetimeId, quantity: 1 }],
+      },
+    });
+
+    expect((await postWebhook("wh_life")).status).toBe(200);
+    expect(subs[0]).toMatchObject({
+      clerkUserId: userId,
+      lifetime: true,
+      dodoLifetimePaymentId: "pay_life",
+      dodoCustomerId: "cus_1",
+    });
+
+    const me = await asUser(request(app).get("/billing/me"));
+    expect(me.body.plan).toBe("premium");
+    expect(me.body.interval).toBe("lifetime");
+
+    unwrapWebhook.mockReturnValueOnce({
+      type: "refund.succeeded",
+      timestamp: "2026-06-16T12:00:00.000Z",
+      data: { payment_id: "pay_life", is_partial: false },
+    });
+
+    expect((await postWebhook("wh_refund")).status).toBe(200);
+    expect(subs[0]?.lifetime).toBe(false);
+
+    const after = await asUser(request(app).get("/billing/me"));
+    expect(after.body.plan).toBe("free");
+  });
+
+  it("ignores a subscription payment and a partial lifetime refund", async () => {
+    unwrapWebhook.mockReturnValueOnce({
+      type: "payment.succeeded",
+      timestamp: "2026-06-15T12:00:00.000Z",
+      data: {
+        payment_id: "pay_sub",
+        metadata: { clerkUserId: userId },
+        product_cart: null,
+      },
+    });
+
+    expect((await postWebhook("wh_sub_pay")).status).toBe(200);
+    expect(subs).toHaveLength(0);
+
+    subs.push({
+      clerkUserId: userId,
+      lifetime: true,
+      dodoLifetimePaymentId: "pay_life",
+      status: "pending",
+      lastEventAt: new Date("2026-06-15T12:00:00.000Z"),
+    });
+    unwrapWebhook.mockReturnValueOnce({
+      type: "refund.succeeded",
+      timestamp: "2026-06-16T12:00:00.000Z",
+      data: { payment_id: "pay_life", is_partial: true },
+    });
+
+    expect((await postWebhook("wh_partial")).status).toBe(200);
+    expect(subs[0]?.lifetime).toBe(true);
   });
 
   it("refuses checkout before the user is synced", async () => {
@@ -295,7 +439,14 @@ describe("billing", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       plan: "premium",
+      interval: "monthly",
       status: "active",
+      renewal: expect.objectContaining({
+        periodStart: null,
+        amountCents: null,
+        cardBrand: null,
+        cardLastFour: null,
+      }),
       cancelAtPeriodEnd: true,
       noteCount: 12,
       noteLimit: null,
@@ -315,6 +466,8 @@ describe("billing", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       plan: "free",
+      interval: null,
+      renewal: null,
       status: null,
       noteCount: 4,
       noteLimit: 50,

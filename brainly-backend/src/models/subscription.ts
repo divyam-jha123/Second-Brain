@@ -20,8 +20,18 @@ export interface ISubscription extends Document {
   /** Absent until Dodo has created the subscription. Sparse so pending rows can coexist. */
   dodoSubscriptionId?: string;
   dodoProductId?: string;
+  /** One-time Lifetime Access. Stays on after a monthly subscription ends. */
+  lifetime?: boolean;
+  /** Payment that bought Lifetime Access. A full refund of this payment turns it off. */
+  dodoLifetimePaymentId?: string;
   status: SubscriptionStatus;
   currentPeriodEnd: Date | null;
+  /** Start of the current paid period. The day count in settings is measured from here. */
+  previousBillingDate?: Date | null;
+  /** Next charge in the currency's smallest unit. Cents for USD. */
+  chargeAmount?: number | null;
+  cardNetwork?: string | null;
+  cardLastFour?: string | null;
   cancelAtPeriodEnd: boolean;
   pastDueEndsAt: Date | null;
   /** Webhook timestamp. An older event must not overwrite a newer status. */
@@ -48,6 +58,15 @@ const subscriptionSchema = new Schema<ISubscription>(
     dodoProductId: {
       type: String,
     },
+    lifetime: {
+      type: Boolean,
+      default: false,
+    },
+    dodoLifetimePaymentId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     status: {
       type: String,
       enum: SUBSCRIPTION_STATUSES,
@@ -56,6 +75,22 @@ const subscriptionSchema = new Schema<ISubscription>(
     },
     currentPeriodEnd: {
       type: Date,
+      default: null,
+    },
+    previousBillingDate: {
+      type: Date,
+      default: null,
+    },
+    chargeAmount: {
+      type: Number,
+      default: null,
+    },
+    cardNetwork: {
+      type: String,
+      default: null,
+    },
+    cardLastFour: {
+      type: String,
       default: null,
     },
     cancelAtPeriodEnd: {
@@ -84,11 +119,12 @@ export const Subscription = model<ISubscription>("Subscription", subscriptionSch
 export const isPremium = (
   subscription: Pick<
     ISubscription,
-    "status" | "currentPeriodEnd" | "pastDueEndsAt"
+    "status" | "currentPeriodEnd" | "pastDueEndsAt" | "lifetime"
   > | null,
   now: Date = new Date(),
 ): boolean => {
   if (!subscription) return false;
+  if (subscription.lifetime) return true;
 
   if (subscription.status === "active") return true;
 

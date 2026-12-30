@@ -21,6 +21,8 @@ services:
       target: dev
     image: ${BRAINEXPO_API_IMAGE:-divyamjha/brainexpo-api:version1.0}
     restart: unless-stopped
+    env_file:
+      - ./brainly-backend/.env
     environment:
       NODE_ENV: development
       PORT: 8000

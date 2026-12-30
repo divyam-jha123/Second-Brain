@@ -49,6 +49,11 @@ describe("isPremium", () => {
     expect(isPremium(sub("cancelled"), now)).toBe(false);
   });
 
+  it("keeps access for a lifetime purchase after the monthly status ends", () => {
+    expect(isPremium({ ...sub("expired"), lifetime: true }, now)).toBe(true);
+    expect(isPremium({ ...sub("cancelled"), lifetime: false }, now)).toBe(false);
+  });
+
   it("keeps access while a live subscription is set to cancel at period end", () => {
     expect(isPremium(sub("active", { currentPeriodEnd: at("2026-07-01T00:00:00.000Z") }), now)).toBe(
       true,
