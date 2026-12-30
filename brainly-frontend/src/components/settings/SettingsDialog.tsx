@@ -137,7 +137,7 @@ export const SettingsDialog = ({
           </div>
         </nav>
 
-        <div className="min-w-0 flex-1 overflow-y-auto px-6 py-6 md:px-8">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6 md:px-8">
             <div
               className={`mx-auto ${section === "plan" ? "max-w-[740px]" : "max-w-[560px]"}`}
             >

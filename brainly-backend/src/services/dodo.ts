@@ -9,9 +9,25 @@ export function dodoEnvironment(): DodoEnvironment {
     : "test_mode";
 }
 
-export function premiumProductId(): string | null {
-  const id = process.env.DODO_PREMIUM_PRODUCT_ID?.trim();
+export type CheckoutPlan = "monthly" | "lifetime";
+
+function productId(name: string): string | null {
+  const id = process.env[name]?.trim();
   return id || null;
+}
+
+/** Recurring Premium. Subscription webhooks for any other product are ignored. */
+export function monthlyProductId(): string | null {
+  return productId("DODO_MONTHLY_PRODUCT_ID");
+}
+
+/** One-time Premium. A successful payment for this product does not renew. */
+export function lifetimeProductId(): string | null {
+  return productId("DODO_LIFETIME_PRODUCT_ID");
+}
+
+export function productIdForPlan(plan: CheckoutPlan): string | null {
+  return plan === "lifetime" ? lifetimeProductId() : monthlyProductId();
 }
 
 /**

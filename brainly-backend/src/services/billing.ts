@@ -7,7 +7,13 @@ import {
   type SubscriptionStatus,
 } from "../models/subscription.js";
 import { WebhookEvent } from "../models/webhookEvent.js";
-import { getDodoClient, premiumProductId } from "./dodo.js";
+import {
+  getDodoClient,
+  lifetimeProductId,
+  monthlyProductId,
+  productIdForPlan,
+  type CheckoutPlan,
+} from "./dodo.js";
 
 /** Events that carry a subscription snapshot. Anything else is acknowledged and ignored. */
 export const SUBSCRIPTION_EVENT_TYPES = [
@@ -116,9 +122,19 @@ export function appReturnUrl(): string {
 
 export type BillingMe = {
   plan: "free" | "premium";
+  /** Which paid product is on. Null on the free plan. */
+  interval: "monthly" | "lifetime" | null;
   status: SubscriptionStatus | null;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
+  /** Present for a monthly plan. Null on free and lifetime. */
+  renewal: {
+    periodStart: Date | null;
+    periodEnd: Date | null;
+    amountCents: number | null;
+    cardBrand: string | null;
+    cardLastFour: string | null;
+  } | null;
   /** Successful saves ever made. Deletes do not reduce this. */
   noteCount: number;
   /** Null when Premium, because new saves are not capped. */
@@ -131,15 +147,27 @@ export type BillingMe = {
 };
 
 export async function billingSnapshot(clerkUserId: string): Promise<BillingMe> {
-  const subscription = await Subscription.findOne({ clerkUserId });
+  const found = await Subscription.findOne({ clerkUserId });
+  const subscription = await rememberCycle(found);
   const premium = isPremium(subscription, new Date());
+  const monthly = premium && !subscription?.lifetime;
   const noteCount = await lifetimeSaveCount(clerkUserId);
 
   return {
     plan: premium ? "premium" : "free",
+    interval: !premium ? null : subscription?.lifetime ? "lifetime" : "monthly",
     status: subscription?.status ?? null,
     currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
     cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
+    renewal: monthly
+      ? {
+          periodStart: subscription?.previousBillingDate ?? null,
+          periodEnd: subscription?.currentPeriodEnd ?? null,
+          amountCents: subscription?.chargeAmount ?? null,
+          cardBrand: subscription?.cardNetwork ?? null,
+          cardLastFour: subscription?.cardLastFour ?? null,
+        }
+      : null,
     noteCount,
     noteLimit: premium ? null : freeNoteLimit(),
     entitlements: {
@@ -150,10 +178,16 @@ export async function billingSnapshot(clerkUserId: string): Promise<BillingMe> {
   };
 }
 
-export async function createCheckout(clerkUserId: string, email: string, name?: string) {
-  const productId = premiumProductId();
+export async function createCheckout(
+  clerkUserId: string,
+  email: string,
+  plan: CheckoutPlan,
+  name?: string,
+) {
+  const productId = productIdForPlan(plan);
   if (!productId) {
-    throw new Error("DODO_PREMIUM_PRODUCT_ID is not set");
+    const variable = plan === "lifetime" ? "DODO_LIFETIME_PRODUCT_ID" : "DODO_MONTHLY_PRODUCT_ID";
+    throw new Error(`${variable} is not set`);
   }
 
   const session = await getDodoClient().checkoutSessions.create({
@@ -190,6 +224,8 @@ type SubscriptionEventData = {
   customer?: { customer_id?: string } | null;
   customer_id?: string;
   next_billing_date?: string | null;
+  previous_billing_date?: string | null;
+  recurring_pre_tax_amount?: number;
   cancel_at_next_billing_date?: boolean;
   past_due_ends_at?: string | null;
 };
@@ -232,15 +268,24 @@ export async function applySubscriptionEvent(
   }
 
   const data = event.data ?? {};
-  const expectedProduct = premiumProductId();
+  const expectedProduct = monthlyProductId();
   if (!expectedProduct) {
-    throw new Error("DODO_PREMIUM_PRODUCT_ID is not set");
+    throw new Error("DODO_MONTHLY_PRODUCT_ID is not set");
   }
   if (data.product_id !== expectedProduct) {
     return "ignored";
   }
 
-  const clerkUserId = data.metadata?.clerkUserId;
+  let clerkUserId = data.metadata?.clerkUserId;
+  if (typeof clerkUserId !== "string" || clerkUserId.length === 0) {
+    // A cancel from the billing portal often omits the checkout metadata.
+    // The subscription id was stored when the plan first became active.
+    if (!data.subscription_id) return "ignored";
+    const known = await Subscription.findOne({
+      dodoSubscriptionId: data.subscription_id,
+    });
+    clerkUserId = known?.clerkUserId;
+  }
   if (typeof clerkUserId !== "string" || clerkUserId.length === 0) {
     return "ignored";
   }
@@ -267,6 +312,10 @@ export async function applySubscriptionEvent(
         dodoProductId: data.product_id,
         status: data.status,
         currentPeriodEnd: asDate(data.next_billing_date),
+        previousBillingDate: asDate(data.previous_billing_date),
+        ...(typeof data.recurring_pre_tax_amount === "number"
+          ? { chargeAmount: data.recurring_pre_tax_amount }
+          : {}),
         cancelAtPeriodEnd: Boolean(data.cancel_at_next_billing_date),
         pastDueEndsAt:
           data.status === "past_due" ? asDate(data.past_due_ends_at) : null,
@@ -277,6 +326,191 @@ export async function applySubscriptionEvent(
   );
 
   return "applied";
+}
+
+type PaymentEventData = {
+  payment_id?: string;
+  metadata?: Record<string, string> | null;
+  customer?: { customer_id?: string } | null;
+  product_cart?: Array<{ product_id?: string }> | null;
+  card_last_four?: string | null;
+  card_network?: string | null;
+  total_amount?: number;
+};
+
+type RefundEventData = {
+  payment_id?: string;
+  is_partial?: boolean;
+};
+
+export type BillingWebhook = SubscriptionWebhook & {
+  data?: SubscriptionEventData & PaymentEventData & RefundEventData;
+};
+
+/**
+ * One-time Lifetime Access. Subscription payments have an empty cart, so they
+ * fall through to the subscription events.
+ */
+export async function applyLifetimePayment(
+  event: BillingWebhook,
+  eventAt: Date,
+): Promise<ApplyOutcome> {
+  if (event.type !== "payment.succeeded") return "ignored";
+
+  const lifetimeProduct = lifetimeProductId();
+  if (!lifetimeProduct) {
+    throw new Error("DODO_LIFETIME_PRODUCT_ID is not set");
+  }
+
+  const data = event.data ?? {};
+  const boughtLifetime = (data.product_cart ?? []).some(
+    (item) => item.product_id === lifetimeProduct,
+  );
+  if (!boughtLifetime) return "ignored";
+
+  const clerkUserId = data.metadata?.clerkUserId;
+  if (typeof clerkUserId !== "string" || clerkUserId.length === 0) {
+    return "ignored";
+  }
+  if (!data.payment_id) {
+    throw new Error("Lifetime payment webhook is missing payment_id");
+  }
+
+  const current = await Subscription.findOne({ clerkUserId });
+  const currentEventAt = asDate(current?.lastEventAt);
+  if (currentEventAt && currentEventAt.getTime() > eventAt.getTime()) {
+    return "stale";
+  }
+
+  const customerId = data.customer?.customer_id;
+
+  await Subscription.findOneAndUpdate(
+    { clerkUserId },
+    {
+      $set: {
+        clerkUserId,
+        lifetime: true,
+        dodoLifetimePaymentId: data.payment_id,
+        dodoProductId: lifetimeProduct,
+        ...(customerId ? { dodoCustomerId: customerId } : {}),
+        lastEventAt: eventAt,
+      },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+  );
+
+  return "applied";
+}
+
+/** A full refund of the lifetime payment removes that access. A partial refund does not. */
+export async function applyLifetimeRefund(
+  event: BillingWebhook,
+  eventAt: Date,
+): Promise<ApplyOutcome> {
+  if (event.type !== "refund.succeeded") return "ignored";
+
+  const data = event.data ?? {};
+  if (data.is_partial || !data.payment_id) return "ignored";
+
+  const current = await Subscription.findOne({ dodoLifetimePaymentId: data.payment_id });
+  if (!current?.lifetime) return "ignored";
+
+  const currentEventAt = asDate(current.lastEventAt);
+  if (currentEventAt && currentEventAt.getTime() > eventAt.getTime()) {
+    return "stale";
+  }
+
+  await Subscription.findOneAndUpdate(
+    { clerkUserId: current.clerkUserId },
+    { $set: { lifetime: false, lastEventAt: eventAt } },
+  );
+
+  return "applied";
+}
+
+/** Keep the card from a successful payment so the plan page can name the next charge. */
+async function rememberCard(event: BillingWebhook) {
+  const data = event.data ?? {};
+  const clerkUserId = data.metadata?.clerkUserId;
+  if (typeof clerkUserId !== "string" || !data.card_last_four) return;
+
+  await Subscription.updateOne(
+    { clerkUserId },
+    {
+      $set: {
+        cardLastFour: data.card_last_four,
+        ...(data.card_network ? { cardNetwork: data.card_network } : {}),
+        ...(typeof data.total_amount === "number" ? { chargeAmount: data.total_amount } : {}),
+      },
+    },
+  );
+}
+
+/**
+ * Fill the billing period and card from Dodo when a webhook has not stored them yet.
+ * A miss leaves the row as it is. The plan page still draws the cycle from the end date.
+ */
+async function rememberCycle<T extends {
+  clerkUserId: string;
+  lifetime?: boolean | null;
+  dodoSubscriptionId?: string | null;
+  dodoCustomerId?: string | null;
+  previousBillingDate?: Date | null;
+  cardLastFour?: string | null;
+} | null>(subscription: T): Promise<T> {
+  if (!subscription?.dodoSubscriptionId || subscription.lifetime) return subscription;
+
+  try {
+    const client = getDodoClient();
+    const patch: Record<string, unknown> = {};
+
+    const remote = await client.subscriptions.retrieve(subscription.dodoSubscriptionId);
+    const start = asDate(remote.previous_billing_date);
+    const end = asDate(remote.next_billing_date);
+    if (start) patch.previousBillingDate = start;
+    if (end) patch.currentPeriodEnd = end;
+    if (isSubscriptionStatus(remote.status)) patch.status = remote.status;
+    patch.cancelAtPeriodEnd = Boolean(remote.cancel_at_next_billing_date);
+    if (typeof remote.recurring_pre_tax_amount === "number") {
+      patch.chargeAmount = remote.recurring_pre_tax_amount;
+    }
+
+    if (!subscription.cardLastFour && subscription.dodoCustomerId) {
+      const page = await client.payments.list({
+        customer_id: subscription.dodoCustomerId,
+        page_size: 10,
+      });
+      const payment = page.items.find((item) => item.card_last_four);
+      if (payment?.card_last_four) {
+        patch.cardLastFour = payment.card_last_four;
+        if (payment.card_network) patch.cardNetwork = payment.card_network;
+        if (typeof payment.total_amount === "number") patch.chargeAmount = payment.total_amount;
+      }
+    }
+
+    if (Object.keys(patch).length === 0) return subscription;
+    const updated = await Subscription.findOneAndUpdate(
+      { clerkUserId: subscription.clerkUserId },
+      { $set: patch },
+      { new: true },
+    );
+    return (updated ?? subscription) as T;
+  } catch (error) {
+    console.error("Could not refresh the billing cycle", error);
+    return subscription;
+  }
+}
+
+export async function applyBillingEvent(
+  event: BillingWebhook,
+  eventAt: Date,
+): Promise<ApplyOutcome> {
+  if (event.type === "payment.succeeded") {
+    await rememberCard(event);
+    return applyLifetimePayment(event, eventAt);
+  }
+  if (event.type === "refund.succeeded") return applyLifetimeRefund(event, eventAt);
+  return applySubscriptionEvent(event, eventAt);
 }
 
 /** Record a delivery only after the subscription write has succeeded. */

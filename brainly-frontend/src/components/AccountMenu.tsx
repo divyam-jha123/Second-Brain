@@ -16,11 +16,11 @@ import {
 } from "react-icons/lu";
 import { SUPPORT_EMAIL } from "../config";
 import {
-  fetchBilling,
   fetchEmailPrefs,
   fetchShareLinks,
   patchEmailPrefs,
 } from "../lib/api";
+import { useBilling } from "../billing/useBilling";
 import { useSettingsDialog } from "./settings/useSettingsDialog";
 import type { SettingsSection } from "./settings/settingsDialogContext";
 import { useTheme } from "../theme/useTheme";
@@ -153,8 +153,6 @@ const MenuRow = ({
 };
 
 interface AccountMenuProps {
-  /** Bumps after a successful save so the lifetime count is fetched again. */
-  usageEpoch?: number;
   /** Current library size. Used only if billing usage has not loaded. */
   savedCount?: number;
   /** Where the store listing lives. Omitted: the row points at the in-app page. */
@@ -171,24 +169,26 @@ interface AccountMenuProps {
  * pays nothing for it.
  */
 export const AccountMenu = ({
-  usageEpoch = 0,
   savedCount,
   extensionUrl,
   helpUrl = `mailto:${SUPPORT_EMAIL}`,
 }: AccountMenuProps) => {
   const navigate = useNavigate();
   const { getToken } = useAuth();
+  const { billing } = useBilling();
   const { user } = useUser();
   const { signOut } = useClerk();
   const { theme, setTheme } = useTheme();
   const { open: openSettingsDialog } = useSettingsDialog();
 
   const [open, setOpen] = useState(false);
-  const [usage, setUsage] = useState<{
-    plan: "free" | "premium";
-    used: number;
-    limit: number | null;
-  } | null>(null);
+  const usage = billing
+    ? {
+        plan: billing.plan,
+        used: billing.noteCount,
+        limit: billing.noteLimit,
+      }
+    : null;
   const [weeklyEmail, setWeeklyEmail] = useState<boolean | null>(null);
   const [isPublic, setIsPublic] = useState<boolean | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -219,39 +219,40 @@ export const AccountMenu = ({
     };
   }, [open]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const token = await getToken();
-        const snapshot = await fetchBilling(token);
-        if (!cancelled) {
-          setUsage({
-            plan: snapshot.plan,
-            used: snapshot.noteCount,
-            limit: snapshot.noteLimit,
-          });
-        }
-      } catch {
-        if (!cancelled) setUsage(null);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [getToken, usageEpoch]);
-
-  const planLabel = usage?.plan === "premium" ? "Premium" : "Free plan";
-  const usageLabel =
-    usage?.plan === "premium"
-      ? "Premium"
+  const isPro = usage?.plan === "premium";
+  const ending =
+    isPro &&
+    (billing?.cancelAtPeriodEnd || billing?.status === "cancelled");
+  const endsOn = billing?.currentPeriodEnd
+    ? new Date(billing.currentPeriodEnd).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      })
+    : null;
+  const accessLabel = isPro
+    ? ending
+      ? endsOn
+        ? `Pro Plan · ends ${endsOn}`
+        : "Pro Plan · ending"
+      : "Pro Plan · unlimited"
+    : usage
+      ? `Free · ${usage.used} of ${usage.limit ?? FREE_PLAN_LIMIT}`
+      : savedCount !== undefined
+        ? `Free · ${savedCount} of ${FREE_PLAN_LIMIT}`
+        : "Free plan";
+  const usageLabel = isPro
+    ? ending
+      ? endsOn
+        ? `Pro Plan · ends ${endsOn}`
+        : "Pro Plan · ending"
       : usage
-        ? `Free · ${usage.used} of ${usage.limit ?? FREE_PLAN_LIMIT} saves`
-        : savedCount !== undefined
-          ? `Free · ${savedCount} of ${FREE_PLAN_LIMIT} saves`
-          : "Free";
+        ? `Pro Plan · ${usage.used} saves · unlimited`
+        : "Pro Plan · unlimited saves"
+    : usage
+      ? `Free · ${usage.used} of ${usage.limit ?? FREE_PLAN_LIMIT} saves`
+      : savedCount !== undefined
+        ? `Free · ${savedCount} of ${FREE_PLAN_LIMIT} saves`
+        : "Free";
 
   // Re-read on each open so a change made in the settings dialog shows here,
   // and never mid-open: `getToken` changes identity every render, so an
@@ -324,7 +325,7 @@ export const AccountMenu = ({
             {name}
           </span>
           <span className="block truncate text-[11px] text-fg-muted">
-            {planLabel}
+            {accessLabel}
           </span>
         </span>
         <LuChevronsUpDown size={14} className="shrink-0 text-fg-subtle" />
@@ -357,7 +358,7 @@ export const AccountMenu = ({
               onClick={() => openSettings("plan")}
               className="shrink-0 text-[12px] font-semibold text-accent-soft-fg hover:underline cursor-pointer"
             >
-              Upgrade
+              {isPro ? "Manage" : "Upgrade"}
             </button>
           </div>
 

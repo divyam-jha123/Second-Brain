@@ -262,9 +262,17 @@ export type BillingPlan = "free" | "premium";
 
 export type BillingSnapshot = {
   plan: BillingPlan;
+  interval: "monthly" | "lifetime" | null;
   status: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  renewal: {
+    periodStart: string | null;
+    periodEnd: string | null;
+    amountCents: number | null;
+    cardBrand: string | null;
+    cardLastFour: string | null;
+  } | null;
   noteCount: number;
   noteLimit: number | null;
   entitlements: {

@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
+import { MemoryRouter } from "react-router-dom";
 import { PlanSettings } from "../settings/plan";
 import { ThemeProvider } from "../../theme/ThemeProvider";
+import { BillingProvider } from "../../billing/BillingProvider";
 import { API_URL } from "../../config";
 
 vi.mock("axios", async () => {
@@ -19,14 +21,20 @@ vi.mock("axios", async () => {
 });
 
 vi.mock("@clerk/react", () => ({
-  useAuth: () => ({ getToken: vi.fn().mockResolvedValue("test-token") }),
+  useAuth: () => ({
+    getToken: vi.fn().mockResolvedValue("test-token"),
+    isSignedIn: true,
+    isLoaded: true,
+  }),
 }));
 
 const FREE = {
-  plan: "free",
+  plan: "free" as const,
+  interval: null,
   status: null,
   currentPeriodEnd: null,
   cancelAtPeriodEnd: false,
+  renewal: null,
   noteCount: 2,
   noteLimit: 50,
   entitlements: {
@@ -38,7 +46,8 @@ const FREE = {
 
 const PREMIUM = {
   ...FREE,
-  plan: "premium",
+  plan: "premium" as const,
+  interval: "monthly" as const,
   status: "active",
   currentPeriodEnd: "2026-06-01T00:00:00.000Z",
   noteLimit: null,
@@ -51,9 +60,13 @@ const PREMIUM = {
 
 const renderPlan = () =>
   render(
-    <ThemeProvider>
-      <PlanSettings />
-    </ThemeProvider>,
+    <MemoryRouter initialEntries={["/dashboard"]}>
+      <BillingProvider>
+        <ThemeProvider>
+          <PlanSettings />
+        </ThemeProvider>
+      </BillingProvider>
+    </MemoryRouter>,
   );
 
 describe("plan payments", () => {
@@ -69,7 +82,9 @@ describe("plan payments", () => {
     renderPlan();
 
     expect(
-      screen.getByRole("heading", { name: "Unlock the full Brain Expo experience" }),
+      await screen.findByRole("heading", {
+        name: "Unlock the full Brain Expo experience",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText("Launch Offer")).toBeInTheDocument();
     expect(screen.getAllByText("Unlimited saves")).toHaveLength(2);
@@ -125,14 +140,14 @@ describe("plan payments", () => {
 
     renderPlan();
 
-    expect(
-      await screen.findByRole("heading", {
-        name: "You have the full Brain Expo experience",
-      }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Renews automatically on/)).toBeInTheDocument();
+    expect(screen.getByText(/Next charge/)).toBeInTheDocument();
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Monthly Plan" })).toBeInTheDocument();
+    expect(screen.getByText("Included in your plan")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Subscribe Monthly/ })).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: /Manage billing/ }));
+    await user.click(screen.getByRole("button", { name: /Cancel Plan/ }));
 
     await waitFor(() =>
       expect(axios.post).toHaveBeenCalledWith(

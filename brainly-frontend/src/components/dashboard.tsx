@@ -36,6 +36,7 @@ import {
 } from "../lib/api";
 import type { Collection, NotePatch, Tag } from "../lib/api";
 import { API_URL } from "../config";
+import { useBilling } from "../billing/useBilling";
 
 export type Note = {
   _id: string;
@@ -80,7 +81,7 @@ const makeOptimisticNote = (data: CreateNotePayload): Note => ({
 
 export const Dashboard = () => {
   const [isModalOpen, setModalOpen] = useState(false);
-  const [usageEpoch, setUsageEpoch] = useState(0);
+  const { refresh: refreshBilling } = useBilling();
   const [isShareModalOpen, setShareModalOpen] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   // Both start true: on first paint nothing has been fetched yet, so the
@@ -228,7 +229,7 @@ export const Dashboard = () => {
         },
         withCredentials: true,
       });
-      setUsageEpoch((epoch) => epoch + 1);
+      void refreshBilling();
     } catch (error) {
       setNotes((prev) => prev.filter((note) => note._id !== optimisticNote._id));
       console.error("Error creating note:", error);
@@ -346,7 +347,6 @@ export const Dashboard = () => {
           }}
           inboxCount={inboxCount}
           savedCount={notes.length}
-          usageEpoch={usageEpoch}
           collections={collections}
           tags={tags}
           isLoading={isLoadingSidebar}

@@ -454,3 +454,267 @@
 .dark .plan-chip {
   background: rgb(255 255 255 / 0.1);
 }
+
+.plan-stage-active::before {
+  display: none;
+}
+
+.plan-owned {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.plan-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem 0.18rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.72);
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.plan-live-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.plan-renew {
+  margin-top: 0.9rem;
+  padding: 0.8rem 0.85rem 0.75rem;
+  border-radius: 0.85rem;
+  background: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.plan-renew-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.plan-renew-day {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.plan-monthly .plan-renew-day {
+  color: #0d7a45;
+}
+
+.plan-renew-track {
+  height: 4px;
+  margin-top: 0.55rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #d9f3e5;
+}
+
+.plan-renew-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #128a4e;
+}
+
+.plan-renew-charge {
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.plan-monthly .plan-renew-charge {
+  color: #3d6b52;
+}
+
+.plan-renew-charge strong {
+  font-weight: 750;
+  color: #143026;
+}
+
+.plan-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.plan-actions .plan-cta,
+.plan-actions .plan-cta-line {
+  width: auto;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: 0;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.plan-included h3 {
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.plan-included .plan-features {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+}
+
+.plan-count {
+  margin-left: auto;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.72);
+  font-size: 0.7rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.plan-perks {
+  margin-top: 1.25rem;
+}
+
+.plan-perks-label {
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+.plan-perk-grid {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+.plan-perk {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--card);
+}
+
+.plan-perk-figure {
+  margin-top: 0.2rem;
+  font-size: 1.65rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.plan-perk-figure span {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--fg-subtle);
+}
+
+.plan-portal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--card);
+}
+
+.plan-portal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.plan-portal-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.plan-portal-btn:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .plan-perk-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 720px) {
+  .plan-owned {
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .plan-monthly .plan-included {
+    padding-left: 1.25rem;
+    border-left: 1px solid rgb(20 48 38 / 0.14);
+  }
+
+  .plan-lifetime .plan-included {
+    padding-left: 1.25rem;
+    border-left: 1px solid rgb(76 29 149 / 0.14);
+  }
+}
+
+.dark .plan-monthly .plan-renew,
+.dark .plan-lifetime .plan-renew {
+  background: rgb(0 0 0 / 0.28);
+}
+
+.dark .plan-monthly .plan-renew-day {
+  color: #86efac;
+}
+
+.dark .plan-renew-track {
+  background: rgb(134 239 172 / 0.2);
+}
+
+.dark .plan-renew-track span {
+  background: #86efac;
+}
+
+.dark .plan-monthly .plan-renew-charge,
+.dark .plan-renew-charge strong {
+  color: #d1fae5;
+}
+
+.dark .plan-monthly .plan-live,
+.dark .plan-lifetime .plan-live,
+.dark .plan-monthly .plan-count,
+.dark .plan-lifetime .plan-count {
+  background: rgb(0 0 0 / 0.28);
+}
+
+.dark .plan-monthly .plan-included {
+  border-left-color: rgb(209 250 229 / 0.16);
+}
+
+.dark .plan-lifetime .plan-included {
+  border-left-color: rgb(196 181 253 / 0.2);
+}
