@@ -1,30 +1,49 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import axios from "axios";
 import { useAuth } from "@clerk/react";
 import {
-  LuArrowRight,
-  LuCalendar,
-  LuCheck,
   LuClock,
-  LuCrown,
   LuMegaphone,
   LuRocket,
-  LuZap,
 } from "react-icons/lu";
-import {
-  LIFETIME_FEATURES,
-  MONTHLY_FEATURES,
-  PREMIUM_LEDE,
-} from "../planOffers";
+import { startCheckout, startGuestCheckout, type CheckoutPlan } from "../../lib/api";
+import { PREMIUM_LEDE } from "../planOffers";
+import { PlanOfferGrid } from "../settings/plan";
 import "../settings/plan.css";
 
+const redirect = (url: string) => {
+  window.location.assign(url);
+};
+
+const failureCopy = (error: unknown) => {
+  if (axios.isAxiosError(error) && error.response?.status === 401) {
+    return "Finish signing in, then try again.";
+  }
+  return "Checkout didn’t start. Try again in a moment.";
+};
+
 /**
- * Same launch prices as Settings → Plan. A signed-in reader goes straight to
- * that page; everyone else creates an account first.
+ * Same launch prices and subscribe buttons as Settings → Plan.
+ * A signed-out buyer pays first and creates an account afterwards.
  */
 export function Pricing() {
-  const { isSignedIn } = useAuth();
-  const to = isSignedIn ? "/dashboard?settings=plan" : "/sign-up";
+  const { getToken, isSignedIn } = useAuth();
+  const [busy, setBusy] = useState<CheckoutPlan | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const subscribe = async (plan: CheckoutPlan) => {
+    setError(null);
+    setBusy(plan);
+    try {
+      const url = isSignedIn
+        ? await startCheckout(await getToken(), plan)
+        : await startGuestCheckout(plan);
+      redirect(url);
+    } catch (cause) {
+      setError(failureCopy(cause));
+      setBusy(null);
+    }
+  };
 
   return (
     <section id="pricing" className="scroll-mt-24 bg-[#F8FAFC] px-4 py-20 sm:px-6">
@@ -40,35 +59,13 @@ export function Pricing() {
           <p className="plan-lede text-[#475569]">{PREMIUM_LEDE}</p>
         </header>
 
-        <div className="plan-grid">
-          <PriceCard
-            tone="green"
-            icon={<LuCalendar size={18} />}
-            name="Monthly Plan"
-            blurb="Perfect for regular learners"
-            price="$2"
-            cadence="/ month"
-            was="$4 / month"
-            offer="Launch Offer — 50% off!"
-            features={MONTHLY_FEATURES}
-            action="Subscribe Monthly"
-            to={to}
-          />
-          <PriceCard
-            tone="violet"
-            icon={<LuCrown size={18} />}
-            name="Lifetime Access"
-            blurb="One-time payment. Forever."
-            price="$5"
-            cadence="(one-time)"
-            was="$12 (one-time)"
-            offer="Launch Offer — 58% off!"
-            features={LIFETIME_FEATURES}
-            action="Get Lifetime Access"
-            to={to}
-            outlined
-          />
-        </div>
+        <PlanOfferGrid busy={busy} onSelect={(plan) => void subscribe(plan)} />
+
+        {error && (
+          <p role="alert" className="plan-alert mt-4 text-center text-sm text-danger">
+            {error}
+          </p>
+        )}
 
         <div className="plan-banner plan-banner-row">
           <div className="plan-banner-copy">
@@ -89,69 +86,3 @@ export function Pricing() {
     </section>
   );
 }
-
-const PriceCard = ({
-  tone,
-  icon,
-  name,
-  blurb,
-  price,
-  cadence,
-  was,
-  offer,
-  features,
-  action,
-  to,
-  outlined = false,
-}: {
-  tone: "green" | "violet";
-  icon: ReactNode;
-  name: string;
-  blurb: string;
-  price: string;
-  cadence: string;
-  was: string;
-  offer: string;
-  features: string[];
-  action: string;
-  to: string;
-  outlined?: boolean;
-}) => (
-  <article className={`plan-card ${tone === "green" ? "plan-monthly" : "plan-lifetime"}`}>
-    <div className="plan-card-head">
-      <span className="plan-icon">{icon}</span>
-      <div>
-        <h3>{name}</h3>
-        <p className="plan-muted">{blurb}</p>
-      </div>
-    </div>
-
-    <div className="plan-price-row">
-      <p className="plan-price font-hero font-extrabold tabular-nums">{price}</p>
-      <p className="plan-cadence">{cadence}</p>
-      <p className="plan-strike">
-        <span className="sr-only">was </span>
-        {was}
-      </p>
-    </div>
-
-    <p className="plan-pill">
-      <LuZap size={13} aria-hidden />
-      {offer}
-    </p>
-
-    <ul className="plan-features">
-      {features.map((feature) => (
-        <li key={feature}>
-          <LuCheck size={16} className="plan-check" aria-hidden />
-          <span>{feature}</span>
-        </li>
-      ))}
-    </ul>
-
-    <Link to={to} className={outlined ? "plan-cta-line" : "plan-cta"}>
-      {action}
-      <LuArrowRight size={16} />
-    </Link>
-  </article>
-);
