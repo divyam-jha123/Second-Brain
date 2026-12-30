@@ -6,6 +6,8 @@ import { SharedDashboard } from './components/sharedDashboard';
 import { BrainExpoLanding } from './components/BrainExpoLanding';
 import { SettingsDialogProvider } from './components/settings/SettingsDialogProvider';
 import { Unsubscribe } from './pages/Unsubscribe';
+import { TermsOfService } from './pages/Terms';
+import { PrivacyPolicy } from './pages/Privacy';
 import { AdminEmail } from './pages/Admin';
 import { Loader } from './icons/loader';
 
@@ -48,6 +50,8 @@ export default function App() {
 
         <Route path="/share/:hash" element={<SharedDashboard />} />
         <Route path="/unsubscribe" element={<Unsubscribe />} />
+        <Route path="/terms" element={<TermsOfService />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

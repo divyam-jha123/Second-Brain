@@ -473,18 +473,30 @@ export const BrainExpoLanding = () => {
             />
             <FooterCol
               title="SUPPORT"
-              links={[{ label: "Contact us", href: `mailto:${SUPPORT_EMAIL}` }]}
+              links={[
+                { label: "Contact us", href: `mailto:${SUPPORT_EMAIL}` },
+                { label: "Terms of Service", href: "/terms" },
+                { label: "Privacy Policy", href: "/privacy" },
+              ]}
             />
           </div>
 
-          {/*
-            Terms / Privacy / Cookie links pointed at "#". They are worth adding
-            for real — this product stores saves and sends email — but a link to
-            nothing is worse than no link. "Inc." also went: nothing establishes
-            that the company is incorporated.
-          */}
           <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#CBD5E1]/20 pt-8 md:flex-row">
             <p className="text-xs">© 2026 Brain Expo. All rights reserved.</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs">
+              <Link
+                to="/terms"
+                className="inline-flex min-h-[36px] items-center hover:text-white hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Terms
+              </Link>
+              <Link
+                to="/privacy"
+                className="inline-flex min-h-[36px] items-center hover:text-white hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Privacy
+              </Link>
+            </div>
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
               className="inline-flex min-h-[36px] items-center text-xs decoration-white/40 underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
