@@ -78,8 +78,7 @@ Technical constraints future design must respect:
 - Digest email HTML is hand-built for email clients (`brainly-backend/src/emails/`)
   and cannot use the web app's CSS.
 - Landing-page product imagery comes from a real dashboard screenshot at
-  `brainly-frontend/public/landing/brainexpo-dashboard.png`, driven by percentage
-  coordinates in `src/components/landing/features.data.ts`.
+  `brainly-frontend/public/landing/brainexpo-dashboard.png`.
 
 Explicitly undecided: whether a true priority/importance model ships; pricing and
 any commercial tier (none exists today).
