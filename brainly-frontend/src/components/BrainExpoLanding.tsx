@@ -12,7 +12,7 @@ import {
 import { SUPPORT_EMAIL } from "../config";
 import { BrainExpoLogo } from "../assets/brand/BrainExpoLogo";
 import { useLandingVariants, type LandingVariants } from "./landingAnimations";
-import { FeaturesScrollytelling } from "./landing/FeaturesScrollytelling";
+import { LaunchFilm } from "./landing/LaunchFilm";
 import { ProductStatement } from "./landing/ProductStatement";
 import { FeatureSwitcher } from "./landing/FeatureSwitcher";
 import { ServiceCards } from "./landing/ServiceCards";
@@ -161,7 +161,7 @@ export const BrainExpoLanding = () => {
     <motion.div
       // `overflow-x-clip` (not `-hidden`): clipping alone, without turning this
       // wrapper into a scroll container — which would break `position: sticky`
-      // inside it (the scrollytelling tour depends on it).
+      // inside it.
       className="landing-root min-h-screen bg-[#F8FAFC] text-[#0F172A] overflow-x-clip antialiased"
       initial="hidden"
       animate="visible"
@@ -409,11 +409,11 @@ export const BrainExpoLanding = () => {
         </div>
       </section>
 
+      {/* ---------- Launch film ---------- */}
+      <LaunchFilm />
+
       {/* ---------- Big statement ---------- */}
       <ProductStatement />
-
-      {/* ---------- Guided product tour (scrollytelling) ---------- */}
-      <FeaturesScrollytelling />
 
       {/* ---------- What you can save (interactive type filter) ---------- */}
       <FeatureSwitcher />
