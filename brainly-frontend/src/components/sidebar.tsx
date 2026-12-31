@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+  LuArrowLeft,
   LuFolder,
   LuInbox,
   LuLayers,
   LuPlus,
   LuTrash2,
 } from "react-icons/lu";
-import { BrainExpoLogo } from "../assets/brand/BrainExpoLogo";
+import { LOGO } from "./landing/assets";
 import { AccountMenu } from "./AccountMenu";
 import { CollectionsSkeleton, TagsSkeleton } from "./skeletons";
 import type { Collection, Tag } from "../lib/api";
@@ -39,6 +40,9 @@ interface SidebarProps {
   onSelectTag?: (tag: string | null) => void;
   onCreateCollection?: (name: string) => void;
   onDeleteCollection?: (id: string) => void;
+  /** Slid off screen. Only the logo button stays, to bring it back. */
+  isHidden?: boolean;
+  onToggleHidden?: () => void;
 }
 
 const NavItem = ({
@@ -63,9 +67,9 @@ const NavItem = ({
       type="button"
       onClick={onClick}
       aria-current={isActive ? "page" : undefined}
-      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors cursor-pointer ${
+      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors cursor-pointer ${
         isActive
-          ? "bg-surface-hover text-fg"
+          ? "bg-tag text-tag-fg"
           : "text-fg-muted hover:bg-surface-hover hover:text-fg"
       }`}
     >
@@ -73,9 +77,9 @@ const NavItem = ({
       <span className="flex-1 truncate">{label}</span>
       {badge !== undefined && badge > 0 && (
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
             onDelete
-              ? "text-fg-subtle group-hover/item:opacity-0"
+              ? `${isActive ? "text-tag-fg" : "text-fg-subtle"} group-hover/item:opacity-0 group-focus-within/item:opacity-0`
               : "bg-accent-soft text-accent-soft-fg"
           }`}
         >
@@ -89,7 +93,7 @@ const NavItem = ({
         onClick={onDelete}
         title={`Delete ${label}`}
         aria-label={`Delete ${label}`}
-        className="absolute right-2 rounded p-1 text-fg-subtle opacity-0 transition-opacity hover:text-danger group-hover/item:opacity-100 cursor-pointer"
+        className="absolute right-2 rounded-lg p-1.5 text-fg-subtle opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 group-hover/item:opacity-100 group-focus-within/item:opacity-100 cursor-pointer"
       >
         <LuTrash2 size={13} />
       </button>
@@ -98,7 +102,7 @@ const NavItem = ({
 );
 
 const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-  <p className="px-3 pb-1 pt-5 text-xs font-medium tracking-wide text-fg-subtle">
+  <p className="px-3 pb-1.5 pt-6 text-[13px] font-medium text-fg-subtle">
     {children}
   </p>
 );
@@ -117,6 +121,8 @@ export const Sidebar = ({
   onSelectTag,
   onCreateCollection,
   onDeleteCollection,
+  isHidden = false,
+  onToggleHidden,
 }: SidebarProps) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -139,20 +145,41 @@ export const Sidebar = ({
   const visibleTags = showAllTags ? tags : tags.slice(0, 6);
 
   return (
-    <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col border-r border-line bg-surface">
+    <>
+    {/* Outside the panel, so it holds its place (and keyboard focus) while the
+        panel slides away behind it. */}
+    <button
+      type="button"
+      onClick={onToggleHidden}
+      aria-expanded={!isHidden}
+      aria-controls="library-sidebar"
+      aria-label={isHidden ? "Show sidebar" : "Hide sidebar"}
+      title={isHidden ? "Show sidebar" : "Hide sidebar"}
+      className={`db-logo-toggle ${isHidden ? "db-logo-toggle-hidden" : ""}`}
+    >
+      <img src={LOGO} alt="" />
+      <LuArrowLeft size={20} strokeWidth={2.5} aria-hidden />
+    </button>
+
+    <aside
+      id="library-sidebar"
+      inert={isHidden}
+      className={`fixed inset-y-3 left-3 flex w-[244px] flex-col rounded-[26px] border border-line bg-card shadow-soft transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none ${
+        isHidden ? "-translate-x-[calc(100%+24px)] opacity-0" : ""
+      }`}
+    >
       <button
         type="button"
         data-tour-id="sidebar-home"
-        className="flex items-center gap-2.5 px-5 py-5 text-left cursor-pointer"
+        className="ml-[60px] flex h-9 items-center self-start mt-5 mb-4 rounded-lg text-left cursor-pointer"
         onClick={() => handleClick("all")}
       >
-        <span className="text-brand">
-          <BrainExpoLogo size="md" />
+        <span className="font-display text-[19px] font-semibold tracking-[-0.03em] text-fg">
+          Brain Expo
         </span>
-        <h1 className="text-lg font-bold tracking-tight text-fg">Brain Expo</h1>
       </button>
 
-      <div className="flex-1 overflow-y-auto px-2 pb-4">
+      <div className="flex-1 overflow-y-auto px-2.5 pb-4">
         <nav className="flex flex-col gap-0.5">
           <NavItem
             tourId="sidebar-all"
@@ -206,13 +233,13 @@ export const Sidebar = ({
               }}
               placeholder="Collection name"
               aria-label="New collection name"
-              className="mx-1 rounded-lg border border-line bg-card px-2.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+              className="rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsAdding(true)}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
             >
               <span className="shrink-0 text-base">
                 <LuPlus />
@@ -240,7 +267,7 @@ export const Sidebar = ({
                   title={`${tag.count} ${tag.count === 1 ? "note" : "notes"}`}
                   className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     activeTag === tag.name
-                      ? "border-accent bg-accent-soft text-accent-soft-fg"
+                      ? "border-transparent bg-tag text-tag-fg"
                       : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
                   }`}
                 >
@@ -264,7 +291,7 @@ export const Sidebar = ({
       <div data-tour-id="sidebar-account">
         <AccountMenu savedCount={savedCount} />
       </div>
-
     </aside>
+    </>
   );
 };

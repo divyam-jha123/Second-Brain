@@ -152,21 +152,21 @@ export const ShareModal = ({
 
   return (
     <div
-      className="fixed inset-0 bg-overlay flex items-center justify-center z-50 animate-fadeIn"
+      className="fixed inset-0 bg-overlay backdrop-blur-sm flex items-center justify-center z-50 animate-fadeIn"
       onClick={handleClose}
     >
       <div
-        className="bg-card rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden animate-scaleIn"
+        className="bg-card rounded-[26px] shadow-float w-full max-w-md mx-4 overflow-hidden animate-scaleIn"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-5 pb-0">
-          <h2 className="text-xl font-bold text-fg">
+        <div className="flex items-center justify-between px-6 pt-6">
+          <h2 className="font-display text-2xl font-medium tracking-[-0.035em] text-fg">
             {shareLink ? "Your share link" : "What do you want to share?"}
           </h2>
           <button
             onClick={handleClose}
-            className="p-1 hover:bg-surface-hover rounded-lg transition cursor-pointer"
+            className="p-1.5 text-fg-muted hover:bg-surface-hover rounded-[10px] transition cursor-pointer"
             aria-label="Close"
           >
             <CrossIcon />
@@ -174,7 +174,7 @@ export const ShareModal = ({
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-4">
+        <div className="px-6 pb-6 pt-5 space-y-4">
           {!shareLink ? (
             <>
               {/* Step 1 — pick a scope */}
@@ -184,7 +184,7 @@ export const ShareModal = ({
                     key={choice.value}
                     onClick={() => setScope(choice.value)}
                     aria-pressed={scope === choice.value}
-                    className={`text-left px-3 py-2.5 rounded-lg border transition-colors cursor-pointer ${
+                    className={`text-left px-3.5 py-3 rounded-[14px] border transition-colors cursor-pointer ${
                       scope === choice.value
                         ? "border-accent bg-accent-soft"
                         : "border-line hover:bg-surface-hover"
@@ -212,7 +212,7 @@ export const ShareModal = ({
                       <button
                         key={collection._id}
                         onClick={() => setCollectionId(collection._id)}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer ${
                           collectionId === collection._id
                             ? "bg-accent-soft text-accent-soft-fg"
                             : "text-fg-muted hover:bg-surface-hover"
@@ -263,7 +263,7 @@ export const ShareModal = ({
                     notes.map((note) => (
                       <label
                         key={note._id}
-                        className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-fg-muted hover:bg-surface-hover cursor-pointer"
+                        className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-fg-muted hover:bg-surface-hover cursor-pointer"
                       >
                         <input
                           type="checkbox"
@@ -290,7 +290,7 @@ export const ShareModal = ({
               <button
                 onClick={handleShare}
                 disabled={isLoading || !canGenerate}
-                className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed text-accent-fg font-medium py-3 px-4 rounded-lg transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 btn-indigo h-12 px-4"
               >
                 {isLoading ? (
                   <svg
@@ -342,12 +342,12 @@ export const ShareModal = ({
                   type="text"
                   readOnly
                   value={shareLink}
-                  className="flex-1 px-3 py-2.5 bg-surface border border-line rounded-lg text-sm text-fg-muted select-all"
+                  className="flex-1 min-w-0 px-3.5 h-11 bg-surface border border-line rounded-[14px] text-sm text-fg-muted select-all"
                   onFocus={(e) => e.target.select()}
                 />
                 <button
                   onClick={handleCopy}
-                  className="px-4 py-2.5 bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                  className="btn-indigo h-11 px-4 text-sm whitespace-nowrap"
                 >
                   {copied ? "Copied!" : "Copy Link"}
                 </button>

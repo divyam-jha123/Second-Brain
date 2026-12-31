@@ -88,7 +88,7 @@ export const TagSettings = () => {
                       if (event.key === "Enter") commitRename(tag.name);
                       if (event.key === "Escape") setEditing(null);
                     }}
-                    className="flex-1 rounded-lg border border-line bg-card px-2 py-1 text-sm text-fg"
+                    className="flex-1 rounded-[10px] border border-line bg-card px-2 py-1 text-sm text-fg"
                   />
                 ) : (
                   <button

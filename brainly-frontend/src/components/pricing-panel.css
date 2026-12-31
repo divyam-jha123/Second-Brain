@@ -1,0 +1,241 @@
+/* ---------------------------------------------------------------------------
+   Pricing panel, shared by the landing page and Settings -> Plan. Colours are
+   fixed on purpose: an indigo panel with white and navy cards reads the same
+   on the light app, the dark app, and the light-only landing page.
+--------------------------------------------------------------------------- */
+.pp-panel {
+  padding: 78px clamp(16px, 4vw, 60px) 80px;
+  border-radius: 34px;
+  background: linear-gradient(#3b38dd, #8786ff);
+  color: #fff;
+  color-scheme: light;
+  font: 400 16px/1.6 Inter, system-ui, sans-serif;
+}
+
+.pp-panel h2,
+.pp-panel h3,
+.pp-figure {
+  font-family: Geist, Inter, system-ui, sans-serif;
+  font-weight: 500;
+}
+
+.pp-head {
+  text-align: center;
+}
+
+.pp-head h2 {
+  font-size: clamp(34px, 4vw, 54px);
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.pp-head p {
+  margin-top: 16px;
+  color: #ececff;
+  font-size: 18px;
+  text-wrap: pretty;
+}
+
+.pp-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 18px;
+  max-width: 1120px;
+  margin: 44px auto 0;
+}
+
+.pp-plan {
+  --muted: #55566e;
+  --tick: #403de0;
+  --tag-bg: #e4e4ff;
+  --tag-ink: #2f2cc4;
+
+  display: flex;
+  flex-direction: column;
+  padding: 28px;
+  border-radius: 24px;
+  background: #fff;
+  color: #0b0b2e;
+}
+
+.pp-plan-dark {
+  --muted: #bfc0db;
+  --tick: #a9a8ff;
+  --tag-bg: #5b59f2;
+  --tag-ink: #fff;
+
+  background: #0d0e2b;
+  color: #fff;
+}
+
+.pp-plan-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+
+.pp-plan h3 {
+  font-size: 19px;
+}
+
+.pp-tag {
+  padding: 3px 11px;
+  border-radius: 9px;
+  background: var(--tag-bg);
+  color: var(--tag-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pp-price {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-top: 14px;
+  color: var(--muted);
+}
+
+.pp-figure {
+  color: #0b0b2e;
+  font-size: 48px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.pp-plan-dark .pp-figure {
+  color: #fff;
+}
+
+.pp-line {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.pp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin-top: 20px;
+  padding: 0 24px;
+  border-radius: 14px;
+  color: #fff;
+  font: 500 16px/1 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.2s, filter 0.2s;
+}
+
+.pp-btn:not(:disabled):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.pp-btn:focus-visible {
+  outline: 3px solid #8e8cff;
+  outline-offset: 3px;
+}
+
+.pp-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.pp-pri {
+  background: linear-gradient(#6563f7, #403de0);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 24px -10px rgb(64 61 224 / 0.7);
+}
+
+.pp-navy {
+  background: linear-gradient(#34356e, #12133f);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+.pp-btn.pp-current {
+  border: 1px solid #cfcfec;
+  color: #3330c4;
+  cursor: default;
+  opacity: 1;
+}
+
+.pp-plan-dark .pp-current {
+  border-color: #4a4b8a;
+  color: #d5d4ff;
+}
+
+.pp-plan ul {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-top: 24px;
+  font-size: 15px;
+}
+
+.pp-plan li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.pp-plan li svg {
+  flex: none;
+  color: var(--tick);
+}
+
+.pp-error {
+  margin-top: 20px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Settings dialog --------------------------------------------------------- */
+.pp-compact {
+  padding: 34px 16px 16px;
+  border-radius: 26px;
+}
+
+.pp-compact .pp-head h2 {
+  font-size: clamp(26px, 3vw, 34px);
+}
+
+.pp-compact .pp-head p {
+  max-width: 54ch;
+  margin: 10px auto 0;
+  font-size: 15px;
+}
+
+.pp-compact .pp-plans {
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.pp-compact .pp-plan {
+  padding: 22px;
+  border-radius: 20px;
+}
+
+.pp-compact .pp-btn {
+  min-height: 46px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.pp-compact .pp-plan ul {
+  gap: 9px;
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-btn { transition: none; }
+  .pp-btn:not(:disabled):hover { transform: none; }
+}
+
+/* Side by side, the pitch lines run to one or two lines; hold the buttons level. */
+@media (min-width: 1000px) {
+  .pp-compact .pp-line { min-height: 3.2em; }
+}

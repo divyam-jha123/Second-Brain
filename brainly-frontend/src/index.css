@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
 
 /* Class-based dark mode: <html class="dark"> is set by ThemeProvider. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -9,33 +9,38 @@
    so the dark override below is the only place the second theme lives.
 --------------------------------------------------------------------------- */
 :root {
-  --bg: #ffffff;
-  --surface: #fafaf9;
-  --surface-hover: #f2f2f0;
+  --bg: #f7f7fc;
+  --surface: #f7f7fc;
+  --surface-hover: #eeeefa;
   --card: #ffffff;
-  --card-hover: #fafafa;
-  --line: #e7e5e4;
-  --line-strong: #d6d3d1;
+  --card-hover: #ffffff;
+  --line: #e6e6f4;
+  --line-strong: #cfcfec;
 
-  --fg: #12110f;
-  --fg-muted: #57534e;
-  --fg-subtle: #a8a29e;
+  --fg: #0b0b2e;
+  --fg-muted: #55566e;
+  --fg-subtle: #6d6e88;
 
-  --brand: #774CFF;
+  --brand: #403de0;
 
-  --accent: #2f6fed;
-  --accent-hover: #2560d8;
+  --accent: #403de0;
+  --accent-hover: #322fc4;
   --accent-fg: #ffffff;
-  --accent-soft: #e8f0ff;
-  --accent-soft-fg: #1d4ed8;
+  --accent-soft: #ececff;
+  --accent-soft-fg: #3330c4;
 
-  --tag: #ede9fe;
-  --tag-fg: #5b45d6;
+  --tag: #e4e4ff;
+  --tag-fg: #3a37a6;
 
   --danger: #dc2626;
   --danger-soft: #fee2e2;
 
-  --overlay: rgb(24 24 27 / 0.45);
+  --overlay: rgb(11 11 46 / 0.45);
+
+  /* Always tinted toward the ink or indigo, never plain black. */
+  --elev-soft: 0 14px 30px -22px rgb(38 35 184 / 0.4);
+  --elev-lift: 0 24px 40px -24px rgb(38 35 184 / 0.5);
+  --elev-float: 0 30px 70px -24px rgb(30 27 150 / 0.45);
 
   /* Skeleton placeholders. Tinted toward the brand lavender rather than a
      neutral grey, so a screen full of them still reads as this product. */
@@ -45,49 +50,53 @@
   /* Loading mark. Two stops so the brain reads as lit from the top; on the
      white ground both must clear 3:1 as graphical objects, so light mode uses
      a deeper range than the dark theme's lavender. */
-  --loader-top: #8B6BFF;
-  --loader-bottom: #5B2FE0;
-  --loader-flare: #5B2FE0;
+  --loader-top: #6563f7;
+  --loader-bottom: #403de0;
+  --loader-flare: #403de0;
   /* How present the un-lit mark is. Dark needs more than light: the same 0.32
      that reads as a delicate pencil line on white is nearly invisible on #0d0d0e. */
   --loader-rest: 0.32;
 }
 
 .dark {
-  --bg: #0d0d0e;
-  --surface: #141416;
-  --surface-hover: #1e1e21;
-  --card: #161618;
-  --card-hover: #1c1c1f;
-  --line: #26262a;
-  --line-strong: #35353b;
+  --bg: #090a1f;
+  --surface: #0d0e2b;
+  --surface-hover: #1c1e52;
+  --card: #11123a;
+  --card-hover: #141646;
+  --line: #24265a;
+  --line-strong: #3a3c80;
 
-  --fg: #f4f4f5;
-  --fg-muted: #a1a1aa;
-  --fg-subtle: #6b6b73;
+  --fg: #f4f4ff;
+  --fg-muted: #b0b1d2;
+  --fg-subtle: #8d8eb6;
 
-  --brand: #8f6cff;
+  --brand: #8e8cff;
 
-  --accent: #3b7bf5;
-  --accent-hover: #5a91f7;
+  --accent: #5c59f2;
+  --accent-hover: #6f6df8;
   --accent-fg: #ffffff;
-  --accent-soft: #16233d;
-  --accent-soft-fg: #8ab2fb;
+  --accent-soft: #1f2060;
+  --accent-soft-fg: #b9b8ff;
 
-  --tag: #2a2350;
-  --tag-fg: #a99cf5;
+  --tag: #25266b;
+  --tag-fg: #c6c5ff;
 
   --danger: #f87171;
   --danger-soft: #3a1c1c;
 
-  --overlay: rgb(0 0 0 / 0.65);
+  --overlay: rgb(4 4 20 / 0.7);
 
-  --skeleton: #1f1f25;
-  --skeleton-sheen: #2b2b33;
+  --elev-soft: 0 14px 30px -22px rgb(3 3 24 / 0.9);
+  --elev-lift: 0 24px 40px -22px rgb(64 61 224 / 0.55);
+  --elev-float: 0 30px 70px -20px rgb(3 3 24 / 0.95);
 
-  --loader-top: #CDBFFF;
-  --loader-bottom: #7C51FF;
-  --loader-flare: #DBD0FF;
+  --skeleton: #1b1d4d;
+  --skeleton-sheen: #282a68;
+
+  --loader-top: #cecbff;
+  --loader-bottom: #7d7bff;
+  --loader-flare: #e4e4ff;
   --loader-rest: 0.46;
 }
 
@@ -122,6 +131,12 @@
 
   --color-skeleton: var(--skeleton);
 
+  --font-display: Geist, Inter, system-ui, sans-serif;
+
+  --shadow-soft: var(--elev-soft);
+  --shadow-lift: var(--elev-lift);
+  --shadow-float: var(--elev-float);
+
   --color-loader-top: var(--loader-top);
   --color-loader-bottom: var(--loader-bottom);
   --color-loader-flare: var(--loader-flare);
@@ -133,12 +148,6 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--fg);
-}
-
-/* Manrope — geometric, rounded display face for the plan headings. */
-.font-hero {
-  font-family: 'Manrope', 'Inter', sans-serif;
-  letter-spacing: -0.02em;
 }
 
 /* Card expand animations */
@@ -166,16 +175,16 @@ body {
   animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* The one deep green surface in the app, matching the landing page banner. */
 .extension-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 20px;
-  background: var(--surface-hover);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  margin-bottom: 24px;
+  gap: 14px 16px;
+  padding: 12px 12px 12px 16px;
+  background: #112e2e;
+  border-radius: 20px;
+  margin-bottom: 12px;
   flex-wrap: wrap;
 }
 
@@ -183,62 +192,93 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1 1 260px;
 }
 
 .extension-banner__icon {
-  font-size: 20px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #f79a45;
+  color: #112e2e;
   flex-shrink: 0;
 }
 
 .extension-banner__title {
   font-size: 14px;
   font-weight: 500;
-  color: var(--fg);
+  color: #fff;
   margin: 0;
 }
 
 .extension-banner__subtitle {
-  font-size: 12px;
-  color: var(--fg-muted);
+  font-size: 13px;
+  color: #d9e4e1;
   margin: 2px 0 0;
 }
 
 .extension-banner__actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .btn-banner-primary {
   font-size: 13px;
   font-weight: 500;
-  color: var(--accent-fg);
-  background: var(--accent);
+  color: #112e2e;
+  background: #fff;
   border: none;
-  border-radius: 8px;
-  padding: 8px 14px;
+  border-radius: 12px;
+  padding: 10px 16px;
   cursor: pointer;
   white-space: nowrap;
-  transition: opacity 0.15s;
+  transition: background 0.15s;
 }
 
 .btn-banner-primary:hover {
-  opacity: 0.85;
+  background: #e3eeeb;
 }
 
 .btn-banner-dismiss {
-  font-size: 14px;
-  color: var(--fg-subtle);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #d9e4e1;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px 8px;
-  transition: color 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 .btn-banner-dismiss:hover {
-  color: var(--fg);
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+
+/* The primary action, everywhere in the app. */
+.btn-indigo {
+  border-radius: 14px;
+  background: linear-gradient(#6563f7, #403de0);
+  color: #fff;
+  font-weight: 500;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 24px -10px rgb(64 61 224 / 0.7);
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+
+.btn-indigo:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+.btn-indigo:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .settings-page {

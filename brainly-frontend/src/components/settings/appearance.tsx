@@ -24,7 +24,7 @@ export const AppearanceSettings = () => {
             type="button"
             onClick={() => setTheme(option.value)}
             aria-pressed={theme === option.value}
-            className={`rounded-lg border px-3 py-3 text-left transition-colors cursor-pointer ${
+            className={`rounded-[14px] border px-4 py-3.5 text-left transition-colors cursor-pointer ${
               theme === option.value
                 ? "border-accent bg-accent-soft"
                 : "border-line hover:bg-surface-hover"

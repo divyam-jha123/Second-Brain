@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LuPuzzle, LuX } from "react-icons/lu";
 import { useExtensionBridge } from "../hooks/useExtensionBridge";
 import { useSettingsDialog } from "./settings/useSettingsDialog";
 
@@ -34,23 +35,25 @@ export function ExtensionBanner() {
   return (
     <div className="extension-banner">
       <div className="extension-banner__left">
-        <span className="extension-banner__icon">⚡</span>
+        <span className="extension-banner__icon">
+          <LuPuzzle size={18} aria-hidden />
+        </span>
         <div>
           <p className="extension-banner__title">
-            Save pages faster with the BrainExpo extension
+            Save pages faster with the Brain Expo extension
           </p>
           <p className="extension-banner__subtitle">
-            Capture any webpage to your Brain in one click — without leaving the tab.
+            Capture any webpage to your Brain in one click, without leaving the tab.
           </p>
         </div>
       </div>
 
       <div className="extension-banner__actions">
         <button className="btn-banner-primary" onClick={() => open("extension")}>
-          Set up extension →
+          Set up extension
         </button>
         <button className="btn-banner-dismiss" onClick={dismiss} aria-label="Dismiss">
-          ✕
+          <LuX size={16} aria-hidden />
         </button>
       </div>
     </div>

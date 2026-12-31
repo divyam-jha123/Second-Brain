@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
-import { LuGlobe, LuLink, LuPlay, LuTrash2, LuShare2, LuX, LuPlus } from "react-icons/lu";
+import { LuFileText, LuGlobe, LuLink, LuPlay, LuTrash2, LuShare2, LuX, LuPlus } from "react-icons/lu";
 import { DocumentIcon } from "../icons/documentIcon";
 import { TwitterIcon } from "../icons/twitterIcon";
 import { VideoIcon } from "../icons/videoIcon";
 import { LinkedinIcon } from "../icons/linkedinIcon";
 import { PodcastIcon } from "../icons/podcastIcon";
-import { getRelativeTime, getSourceDomain } from "../lib/notes";
+import { getRelativeTime, getSourceDomain, getYoutubeThumbnail } from "../lib/notes";
 import { whenTwitterReady } from "../lib/twitter";
 import type { Collection } from "../lib/api";
 import type { ContentType } from "../lib/notes";
+import type { ViewMode } from "../lib/prefs";
+import "./dashboard.css";
 
 type CardType = ContentType;
 
@@ -23,6 +25,8 @@ interface CardProps {
   createdAt?: string;
   /** Free-text the user attached to the save. */
   note?: string;
+  /** "list" lays the card out as a row and skips live embeds. */
+  layout?: ViewMode;
   onDelete?: () => void;
   onShare?: () => void;
   readOnly?: boolean; // hide action buttons on shared dashboard
@@ -43,18 +47,11 @@ const typeIcons: Record<CardType, React.ReactElement> = {
 
 /** Glyph shown on the preview tile when there is no real thumbnail. */
 const previewGlyphs: Record<CardType, React.ReactElement> = {
-  video: <LuPlay size={30} />,
-  tweet: <LuLink size={30} />,
-  linkedin: <LuLink size={30} />,
-  document: <LuLink size={30} />,
-  podcast: <LuPlay size={30} />,
-};
-
-const YOUTUBE_ID = /(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/;
-
-const youtubeThumbnail = (content: string | undefined): string | null => {
-  const match = content?.match(YOUTUBE_ID);
-  return match ? `https://img.youtube.com/vi/${match[1]}/mqdefault.jpg` : null;
+  video: <LuPlay size={24} />,
+  tweet: <LuLink size={24} />,
+  linkedin: <LuLink size={24} />,
+  document: <LuFileText size={24} />,
+  podcast: <LuPlay size={24} />,
 };
 
 export const Card = (props: CardProps) => {
@@ -67,10 +64,12 @@ export const Card = (props: CardProps) => {
   const domain = getSourceDomain(props.content);
   const age = props.createdAt ? getRelativeTime(props.createdAt) : "";
   const thumbnail =
-    props.type === "video" && !thumbFailed ? youtubeThumbnail(props.content) : null;
+    props.type === "video" && !thumbFailed ? getYoutubeThumbnail(props.content) : null;
   // Only these two render their real embed in the grid; without content there
   // is nothing to embed, so fall back to the glyph tile.
+  const isRow = props.layout === "list";
   const isLiveEmbed =
+    !isRow &&
     (props.type === "tweet" || props.type === "linkedin" || props.type === "podcast") &&
     !!props.content;
 
@@ -218,7 +217,7 @@ export const Card = (props: CardProps) => {
     <>
       {/* Copied toast */}
       {shareCopied && (
-        <div className="fixed bottom-6 left-1/2 z-60 -translate-x-1/2 rounded-full bg-fg px-4 py-2.5 text-sm text-bg shadow-lg animate-scaleIn">
+        <div className="fixed bottom-6 left-1/2 z-60 -translate-x-1/2 rounded-full bg-fg px-4 py-2.5 text-sm text-bg shadow-float animate-scaleIn">
           ✓ Link copied to clipboard
         </div>
       )}
@@ -226,18 +225,22 @@ export const Card = (props: CardProps) => {
       {/* Preview Card */}
       <article
         onClick={() => setIsExpanded(true)}
-        className="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong hover:bg-card-hover"
+        className={`group relative flex cursor-pointer overflow-hidden rounded-[20px] border border-line bg-card shadow-soft transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-lift ${
+          isRow ? "min-h-28" : "flex-col"
+        }`}
       >
         {/* Preview tile — social posts embed live, everything else gets a tile. */}
         <div
-          className={`relative overflow-hidden bg-surface ${
-            isLiveEmbed ? "max-h-64" : "flex h-40 items-center justify-center"
+          className={`relative shrink-0 overflow-hidden ${isRow ? "w-28 sm:w-44" : "h-44"} ${
+            isLiveEmbed ? "bg-surface" : "db-tile flex items-center justify-center"
           }`}
         >
           {isLiveEmbed ? (
             <>
               {/* Decorative here: clicks belong to the card, not the iframe. */}
-              <div className="pointer-events-none p-3">{renderMedia()}</div>
+              <div className="pointer-events-none px-3 pt-3 [&_.twitter-tweet]:!mt-0" inert>
+                {renderMedia()}
+              </div>
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-card to-transparent" />
             </>
           ) : thumbnail ? (
@@ -246,53 +249,77 @@ export const Card = (props: CardProps) => {
               alt=""
               loading="lazy"
               onError={() => setThumbFailed(true)}
-              className="h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover"
             />
           ) : (
-            <span className="text-fg-subtle">{previewGlyphs[props.type]}</span>
-          )}
-
-          {!props.readOnly && (
-            <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-              <button
-                title="Copy link"
-                onClick={handleShare}
-                className="rounded-lg bg-card/90 p-1.5 text-fg-muted backdrop-blur transition-colors hover:text-accent cursor-pointer"
-              >
-                <LuShare2 size={15} />
-              </button>
-              <button
-                title="Delete"
-                disabled={isDeleting}
-                onClick={handleDelete}
-                className="rounded-lg bg-card/90 p-1.5 text-fg-muted backdrop-blur transition-colors hover:text-danger disabled:opacity-50 cursor-pointer"
-              >
-                <LuTrash2 size={15} />
-              </button>
-            </div>
+            <span className="db-tile-mark" aria-hidden>
+              {/* An initial tells two articles apart; a generic glyph can't. */}
+              {props.type === "document" && domain ? (
+                <span className="font-display text-2xl font-medium uppercase">
+                  {domain[0]}
+                </span>
+              ) : (
+                previewGlyphs[props.type]
+              )}
+            </span>
           )}
         </div>
 
+        {!props.readOnly && (
+          <div className="absolute right-2.5 top-2.5 flex gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+            <button
+              type="button"
+              title="Copy link"
+              onClick={handleShare}
+              className="grid h-8 w-8 place-items-center rounded-[10px] border border-line bg-card/90 text-fg-muted backdrop-blur transition-colors hover:text-fg cursor-pointer"
+            >
+              <LuShare2 size={15} />
+            </button>
+            <button
+              type="button"
+              title="Delete"
+              disabled={isDeleting}
+              onClick={handleDelete}
+              className="grid h-8 w-8 place-items-center rounded-[10px] border border-line bg-card/90 text-fg-muted backdrop-blur transition-colors hover:text-danger disabled:opacity-50 cursor-pointer"
+            >
+              <LuTrash2 size={15} />
+            </button>
+          </div>
+        )}
+
         {/* Body */}
-        <div className="flex flex-1 flex-col gap-2 p-4">
-          <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-fg">
-            {props.title}
+        <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
+          <h3
+            className={`font-display text-[17px] font-medium leading-snug tracking-[-0.02em] text-fg ${
+              isRow ? "sm:pr-20" : ""
+            }`}
+          >
+            {/* The article's click handler opens it; the button makes that
+                reachable from the keyboard. */}
+            <button
+              type="button"
+              className="line-clamp-2 w-full rounded text-left cursor-pointer"
+            >
+              {props.title}
+            </button>
           </h3>
 
-          <p className="line-clamp-2 text-sm leading-snug text-fg-muted">
-            {props.note ?? "—"}
-          </p>
+          {props.note && (
+            <p className="line-clamp-2 text-sm leading-snug text-fg-muted">
+              {props.note}
+            </p>
+          )}
 
           <div className="flex flex-wrap gap-1.5">
             {props.tags.length === 0 ? (
-              <span className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-subtle">
+              <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-fg-subtle">
                 untagged
               </span>
             ) : (
               props.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full bg-tag px-2 py-0.5 text-xs font-medium text-tag-fg"
+                  className="rounded-full bg-tag px-2.5 py-0.5 text-xs font-medium text-tag-fg"
                 >
                   {tag}
                 </span>
@@ -300,9 +327,9 @@ export const Card = (props: CardProps) => {
             )}
           </div>
 
-          <div className="mt-auto flex items-center gap-1.5 pt-1 text-xs text-fg-subtle">
+          <div className="mt-auto flex items-center gap-1.5 pt-1.5 text-[13px] text-fg-subtle">
             <span className="shrink-0">
-              {props.type === "document" ? <LuGlobe size={13} /> : typeIcons[props.type]}
+              {props.type === "document" ? <LuGlobe size={14} /> : typeIcons[props.type]}
             </span>
             <span className="truncate">{domain ?? "note"}</span>
             {age && <span aria-hidden>·</span>}
@@ -322,7 +349,7 @@ export const Card = (props: CardProps) => {
 
           {/* Expanded Card */}
           <div
-            className="relative flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-card p-6 shadow-2xl animate-scaleIn"
+            className="relative flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-[26px] border border-line bg-card p-6 shadow-float animate-scaleIn"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Button */}
@@ -337,7 +364,7 @@ export const Card = (props: CardProps) => {
             {/* Header with action buttons */}
             <div className="flex items-start gap-2 pr-8">
               <span className="mt-0.5 shrink-0 text-fg-muted">{typeIcons[props.type]}</span>
-              <h3 className="flex-1 text-lg font-bold text-fg">{props.title}</h3>
+              <h3 className="flex-1 font-display text-xl font-medium leading-snug tracking-[-0.03em] text-fg">{props.title}</h3>
               {!props.readOnly && (
                 <div className="mr-6 flex shrink-0 items-center gap-2">
                   <button
@@ -415,7 +442,7 @@ export const Card = (props: CardProps) => {
                   onChange={(e) =>
                     props.onCollectionChange?.(e.target.value || null)
                   }
-                  className="rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg outline-none focus:border-accent cursor-pointer"
+                  className="rounded-[10px] border border-line bg-card px-2.5 py-1.5 text-xs text-fg outline-none focus:border-accent cursor-pointer"
                 >
                   <option value="">Inbox (none)</option>
                   {props.collections.map((collection) => (

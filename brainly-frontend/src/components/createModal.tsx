@@ -48,66 +48,69 @@ export const CreateModal = ({ isOpen, onClose, onSubmit }: CreateModalProps) => 
 
     return (
         <div
-            className="fixed inset-0 bg-overlay flex items-center justify-center z-50"
+            className="fixed inset-0 bg-overlay backdrop-blur-sm flex items-center justify-center z-50 animate-fadeIn"
             onClick={handleClose}
         >
             {/* Modal */}
             <div
-                className="bg-card rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden"
+                className="bg-card rounded-[26px] shadow-float w-full max-w-md mx-4 overflow-hidden animate-scaleIn"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
-                <div className="flex items-center justify-between p-4">
-                    <h2 className="text-xl font-semibold text-fg">Add New Content</h2>
+                <div className="flex items-center justify-between px-6 pt-6">
+                    <h2 className="font-display text-2xl font-medium tracking-[-0.035em] text-fg">Save something new</h2>
                     <button
                         onClick={handleClose}
-                        className="p-1 hover:bg-surface-hover rounded-lg transition cursor-pointer"
+                        aria-label="Close"
+                        className="p-1.5 text-fg-muted hover:bg-surface-hover rounded-[10px] transition cursor-pointer"
                     >
                         <CrossIcon />
                     </button>
                 </div>
 
-                <div className="p-4 space-y-4">
+                <div className="px-6 py-5 space-y-4">
 
                     {error && (
-                        <div className="bg-danger-soft text-danger px-4 py-2 rounded-lg text-sm">
+                        <div className="bg-danger-soft text-danger px-4 py-2.5 rounded-xl text-sm" role="alert">
                             {error}
                         </div>
                     )}
 
                     {/* Title Input */}
                     <div>
-                        <label className="block text-sm font-medium text-fg-muted mb-1">
+                        <label htmlFor="save-title" className="block text-sm font-medium text-fg-muted mb-1.5">
                             Title
                         </label>
                         <input
+                            id="save-title"
                             type="text"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder="Enter title..."
-                            className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition"
+                            className="w-full h-12 px-4 bg-surface text-fg placeholder:text-fg-subtle border border-line rounded-[14px] focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition"
                         />
                     </div>
 
                     {/* Link Input */}
                     <div>
-                        <label className="block text-sm font-medium text-fg-muted mb-1">
+                        <label htmlFor="save-link" className="block text-sm font-medium text-fg-muted mb-1.5">
                             Link
                         </label>
                         <input
+                            id="save-link"
                             type="url"
                             value={link}
                             onChange={(e) => setLink(e.target.value)}
                             placeholder="https://example.com"
-                            className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition"
+                            className="w-full h-12 px-4 bg-surface text-fg placeholder:text-fg-subtle border border-line rounded-[14px] focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition"
                         />
                     </div>
 
                     {/* Content Type Selection */}
                     <div>
-                        <label className="block text-sm font-medium text-fg-muted mb-2">
-                            Content Type
-                        </label>
+                        <p className="text-sm font-medium text-fg-muted mb-2">
+                            Detected type
+                        </p>
                         <div className="flex flex-wrap gap-2">
                             {(() => {
                                 const detected = getContentType(link.trim() || undefined);
@@ -123,11 +126,11 @@ export const CreateModal = ({ isOpen, onClose, onSubmit }: CreateModalProps) => 
                     </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 p-4 bg-surface">
+                <div className="flex items-center justify-end gap-3 px-6 pb-6">
                     <Button
                         varient="primary"
                         size="md"
-                        text="Add Content"
+                        text="Save to library"
                         onClick={handleSubmit}
                     />
                 </div>
@@ -147,10 +150,10 @@ const TYPE_OPTIONS: { type: ContentType; label: string }[] = [
 // Helper component for content type buttons
 const TypeButton = ({ label, active }: { label: string; active: boolean }) => (
   <span
-    className={`px-3 py-1 rounded-full text-sm ${
+    className={`px-3 py-1 rounded-full text-[13px] font-medium ${
       active
-        ? "bg-accent-soft text-accent-soft-fg"
-        : "bg-surface-hover text-fg-muted"
+        ? "bg-tag text-tag-fg"
+        : "bg-surface text-fg-subtle"
     }`}
   >
     {label}
