@@ -89,13 +89,21 @@ function AccountGate({ mode }: { mode: "sign-in" | "sign-up" }) {
   );
 }
 
+/**
+ * Clerk's own hint, readable before its script loads: `__client_uat` holds the
+ * last sign-in time, and is 0 or missing when signed out.
+ */
+function wasSignedIn() {
+  return /(?:^|;\s*)__client_uat(?:_[^=]+)?=[1-9]/.test(document.cookie);
+}
+
 function HomePage() {
   const { isSignedIn, isLoaded } = useAuth();
 
-  if (!isLoaded) {
-    return (
-      <Loader />
-    );
+  // Visitors get the landing page at once. Only someone on their way to the
+  // dashboard waits, so the landing page never flashes past them.
+  if (!isLoaded && wasSignedIn()) {
+    return <Loader />;
   }
 
   // If already signed in, go straight to dashboard

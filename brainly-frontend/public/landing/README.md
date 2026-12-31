@@ -1,7 +1,18 @@
 # Landing-page assets
 
-`brain-expo-launch-film-30s.mp4` — the launch film shown on the landing page
-(`src/components/landing/LaunchFilm.tsx`).
+Loaded by the components in `src/components/landing/`:
 
-`brainexpo-dashboard.png` — the full-resolution Brain Expo dashboard screenshot.
-The page does not currently load it.
+- `brain-expo-launch-film-v2-web.mp4`, `launch-film-poster.jpg` — the hero film
+  (1600x900, about 3 Mbps) and its first frame.
+- `dashboard.webp` — the dashboard screenshot (banner, library section, FAQ card).
+  The highlight boxes in `LibrarySection.tsx` are measured against this image, so
+  re-measure them if it changes.
+- `folder-logo.png` — the folder mark.
+- `card-video.png`, `card-post.png`, `card-podcast.png`, `card-profile.png` — the
+  cards in the closing folder; some are reused as thumbnails.
+
+`brainexpo-dashboard.png` — an older full-resolution dashboard screenshot. The
+page does not load it.
+
+`Brain_Expo_Launch_Film_v2.mp4` — the full-quality 1080p master the hero film was
+compressed from. The page does not load it.

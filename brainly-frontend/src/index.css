@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 
 /* Class-based dark mode: <html class="dark"> is set by ThemeProvider. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -135,98 +135,10 @@ body {
   color: var(--fg);
 }
 
-/* Manrope — geometric, rounded display face for the hero headings. */
+/* Manrope — geometric, rounded display face for the plan headings. */
 .font-hero {
   font-family: 'Manrope', 'Inter', sans-serif;
   letter-spacing: -0.02em;
-}
-
-/* Hero node-graph orb glow */
-@keyframes orbPulse {
-  0%, 100% { opacity: 0.45; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.08); }
-}
-
-.orb-glow {
-  animation: orbPulse 4.5s ease-in-out infinite;
-}
-
-@keyframes wireFlow {
-  to { stroke-dashoffset: -600; }
-}
-
-.wire-flow {
-  animation: wireFlow 14s linear infinite;
-}
-
-/* Hero floating tiles — gentle continuous idle drift */
-@keyframes heroFloat {
-  0%, 100% { transform: translateY(-6px); }
-  50% { transform: translateY(6px); }
-}
-
-.hero-float {
-  animation: heroFloat 6.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .orb-glow, .wire-flow, .hero-float { animation: none; }
-}
-
-/* ---------------------------------------------------------------------------
-   Landing page: clickable things look clickable.
-
-   Tailwind v4 removed `button { cursor: pointer }` from preflight, so a native
-   <button> falls back to the browser default — an arrow. Links keep the hand
-   because that is the UA default for an <a href>, which is why only the buttons
-   looked dead: the nav toggle, the type filter chips and the revoke control. Scoped to the landing root rather than set globally, so
-   the app's own screens keep whatever they set for themselves.
---------------------------------------------------------------------------- */
-.landing-root :is(button, [role="button"], summary):not(:disabled):not([aria-disabled="true"]) {
-  cursor: pointer;
-}
-
-.landing-root :is(button, [role="button"]):disabled,
-.landing-root [role="button"][aria-disabled="true"] {
-  cursor: not-allowed;
-}
-
-/* Landing page marquee tickers (integrations + testimonials) */
-@keyframes marqueeLeft {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-@keyframes marqueeRight {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
-}
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-}
-
-.marquee-left {
-  animation: marqueeLeft 40s linear infinite;
-}
-
-.marquee-right {
-  animation: marqueeRight 40s linear infinite;
-}
-
-.marquee-slow {
-  animation-duration: 60s;
-}
-
-.marquee-pause:hover .marquee-track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track { animation: none; }
 }
 
 /* Card expand animations */
@@ -252,23 +164,6 @@ body {
 
 .animate-scaleIn {
   animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Landing page dashboard preview entrance */
-@keyframes riseUp {
-  from {
-    opacity: 0;
-    transform: translateY(60px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.animate-riseUp {
-  opacity: 0;
-  animation: riseUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
 }
 
 .extension-banner {
