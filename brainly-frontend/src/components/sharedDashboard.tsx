@@ -3,7 +3,8 @@ import { useParams } from "react-router-dom";
 import axios from "axios";
 import { Card } from "./card";
 import { API_URL } from "../config";
-import { BrainExpoLogo } from "../assets/brand/BrainExpoLogo";
+import { FolderArt } from "./FolderArt";
+import { LOGO } from "./landing/assets";
 import { Loader } from "../icons/loader";
 import {type Note} from "./dashboard";
 import { getContentType } from "../lib/notes";
@@ -43,14 +44,14 @@ export const SharedDashboard = () => {
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-surface">
-        <div className="text-center space-y-4 max-w-md mx-auto p-8">
-          <div className="text-5xl">🧠</div>
-          <h1 className="text-2xl font-bold text-fg">Oops!</h1>
+      <div className="flex items-center justify-center min-h-screen bg-bg">
+        <div className="flex flex-col items-center text-center gap-4 max-w-md mx-auto p-8">
+          <FolderArt scale={0.62} />
+          <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.045em] text-fg">This link isn’t working</h1>
           <p className="text-fg-muted">{error}</p>
           <a
             href="/"
-            className="inline-block px-5 py-2.5 bg-accent text-accent-fg font-medium rounded-lg hover:bg-accent-hover transition-colors"
+            className="btn-indigo inline-block px-5 py-3"
           >
             Go to Brain Expo
           </a>
@@ -60,30 +61,43 @@ export const SharedDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-surface">
-      {/* Header */}
-      <div className="bg-card border-b border-line sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-brand"><BrainExpoLogo size="lg" /></span>
-            <h1 className="text-xl font-bold text-fg">Shared Brain</h1>
+    <div className="db-app min-h-screen bg-bg">
+      <div className="mx-auto max-w-[1400px] p-3 pb-12">
+        <header className="db-panel mb-5">
+          <div className="db-flutes" aria-hidden />
+          <div className="relative flex min-h-[212px] items-end justify-between gap-10 p-5 md:p-8">
+            <div className="flex min-w-0 flex-1 flex-col self-stretch">
+              <a href="/" className="flex items-center gap-2.5 self-start">
+                <img src={LOGO} alt="" className="h-9 w-9" />
+                <span className="font-display text-[19px] font-semibold tracking-[-0.03em]">
+                  Brain Expo
+                </span>
+              </a>
+              <h1 className="mt-auto pt-8 font-display text-[34px] font-medium leading-[1.1] tracking-[-0.045em] md:text-[46px]">
+                Shared Brain
+              </h1>
+              <p className="db-sub mt-1 text-[15px]">
+                {notes.length} {notes.length === 1 ? "item" : "items"}
+              </p>
+            </div>
+            {notes.length > 0 && (
+              <div className="-mb-14 -mt-4 mr-2 hidden shrink-0 md:block">
+                <FolderArt items={notes} scale={0.9} />
+              </div>
+            )}
           </div>
-          <span className="text-sm text-fg-subtle bg-surface-hover px-3 py-1.5 rounded-full">
-            {notes.length} {notes.length === 1 ? "item" : "items"}
-          </span>
-        </div>
-      </div>
+        </header>
 
-      {/* Content */}
-      <div className="max-w-7xl mx-auto px-6 py-8">
         {notes.length === 0 ? (
-          <div className="text-center py-16 text-fg-subtle">
-            <div className="text-4xl mb-4">📭</div>
-            <p className="text-lg font-medium">No content shared yet</p>
-            <p className="text-sm mt-1">This brain is empty.</p>
+          <div className="flex flex-col items-center rounded-[26px] border border-line bg-card px-6 pb-14 pt-10 text-center">
+            <FolderArt scale={0.62} />
+            <p className="mt-6 font-display text-2xl font-medium tracking-[-0.035em] text-fg">
+              No content shared yet
+            </p>
+            <p className="mt-1.5 text-[15px] text-fg-muted">This brain is empty.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {notes.map((note) => (
               <Card
                 key={note._id}

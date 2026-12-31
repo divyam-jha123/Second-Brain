@@ -3,18 +3,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth, useUser } from "@clerk/react";
 import {
   LuArrowUpDown,
+  LuFileText,
   LuInbox,
   LuLayoutGrid,
+  LuLayers,
   LuList,
+  LuPlay,
   LuPlus,
   LuSearch,
   LuSettings,
   LuShare2,
+  LuX,
 } from "react-icons/lu";
-import { BrainExpoLogo } from "../assets/brand/BrainExpoLogo";
 import { Sidebar } from "./sidebar";
 import type { ContentFilter } from "./sidebar";
 import { Card } from "./card";
+import { FolderArt } from "./FolderArt";
+import { LOGO } from "./landing/assets";
 import { CreateModal } from "../components/createModal";
 import { ShareModal } from "../components/shareModal";
 import { ExtensionBanner } from "./ExtensionBanner";
@@ -23,7 +28,11 @@ import { NotesSkeleton } from "./skeletons";
 import { useEmailSync } from "../hooks/useEmailSync";
 import { useOnboardingStatus } from "../hooks/useOnboardingStatus";
 import { getContentType } from "../lib/notes";
-import { readDefaultView } from "../lib/prefs";
+import {
+  readDefaultView,
+  readSidebarHidden,
+  writeSidebarHidden,
+} from "../lib/prefs";
 import { useSettingsDialog } from "./settings/useSettingsDialog";
 import { TourProvider } from "../tour/TourProvider";
 import type { ViewMode } from "../lib/prefs";
@@ -37,6 +46,7 @@ import {
 import type { Collection, NotePatch, Tag } from "../lib/api";
 import { API_URL } from "../config";
 import { useBilling } from "../billing/useBilling";
+import "./dashboard.css";
 
 export type Note = {
   _id: string;
@@ -121,6 +131,12 @@ export const Dashboard = () => {
   } = useOnboardingStatus();
   const [tourTrigger, setTourTrigger] = useState(false);
 
+  const [isSidebarHidden, setSidebarHidden] = useState(readSidebarHidden);
+  const toggleSidebar = () => {
+    setSidebarHidden(!isSidebarHidden);
+    writeSidebarHidden(!isSidebarHidden);
+  };
+
   // Tags aren't stored yet, so every note counts as unsorted.
   const inboxCount = useMemo(
     () => notes.filter((note) => !note.tags?.length).length,
@@ -156,6 +172,15 @@ export const Dashboard = () => {
       return sortOrder === "oldest" ? delta : -delta;
     });
   }, [notes, activeFilter, activeCollectionId, activeTag, query, sortOrder]);
+
+  // The folder always holds the newest saves, whatever order the grid is in.
+  const latestVisible = useMemo(
+    () =>
+      [...visibleNotes]
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .slice(0, 3),
+    [visibleNotes],
+  );
 
   // ⌘K / Ctrl-K jumps to search.
   useEffect(() => {
@@ -329,6 +354,36 @@ export const Dashboard = () => {
     SyncUser();
   }, [SyncUser]);
 
+  const hasNarrowing =
+    !!query.trim() || activeFilter !== "all" || !!activeCollectionId || !!activeTag;
+
+  const clearFilters = () => {
+    setQuery("");
+    setActiveFilter("all");
+    setActiveCollectionId(null);
+    setActiveTag(null);
+  };
+
+  // The panel always names what the grid below is showing.
+  const viewTitle = activeCollectionId
+    ? collections.find((c) => c._id === activeCollectionId)?.name ?? "Collection"
+    : activeTag
+      ? `#${activeTag}`
+      : activeFilter === "inbox"
+        ? "Inbox"
+        : activeFilter === "all"
+          ? "Your library"
+          : CHIPS.find((chip) => chip.value === activeFilter)?.label ?? "Your library";
+
+  const saveCount = `${visibleNotes.length} ${visibleNotes.length === 1 ? "save" : "saves"}`;
+  const viewSummary = isLoadingNotes
+    ? "Opening your folder…"
+    : query.trim()
+      ? `${saveCount} matching “${query.trim()}”`
+      : activeFilter === "inbox"
+        ? `${saveCount} waiting for a tag`
+        : saveCount;
+
   const cycleSort = () =>
     setSortOrder(
       (prev) => SORT_CYCLE[(SORT_CYCLE.indexOf(prev) + 1) % SORT_CYCLE.length],
@@ -336,7 +391,7 @@ export const Dashboard = () => {
 
   return (
     <TourProvider autoStart={tourTrigger} onComplete={markTourComplete}>
-    <div className="relative flex min-h-screen bg-bg pb-24 md:pb-0">
+    <div className="db-app relative flex min-h-screen bg-bg pb-28 md:pb-0">
       <div className="hidden md:block">
         <Sidebar
           activeFilter={activeFilter}
@@ -362,6 +417,8 @@ export const Dashboard = () => {
           }}
           onCreateCollection={addCollection}
           onDeleteCollection={removeCollection}
+          isHidden={isSidebarHidden}
+          onToggleHidden={toggleSidebar}
         />
       </div>
 
@@ -391,20 +448,28 @@ export const Dashboard = () => {
             markOnboarded();
             // Topics become collections, so the sidebar needs a refresh.
             getSidebarData();
-            if (tourStatus === "needed") setTourTrigger(true);
+            if (tourStatus === "needed") {
+              // Half the tour points into the sidebar.
+              setSidebarHidden(false);
+              setTourTrigger(true);
+            }
           }}
         />
       )}
 
       {/* Content */}
-      <div className="w-full max-w-full flex-1 overflow-x-hidden p-4 md:ml-64 md:p-8">
+      <main
+        className={`w-full min-w-0 flex-1 p-3 transition-[margin] duration-300 ease-out motion-reduce:transition-none md:pb-10 ${
+          isSidebarHidden ? "md:ml-[72px]" : "md:ml-[268px]"
+        }`}
+      >
         {/* Mobile Header (Hidden on Desktop) */}
-        <div className="mb-5 flex items-center justify-between border-b border-line pb-4 md:hidden">
-          <div className="flex items-center gap-2">
-            <span className="text-brand">
-              <BrainExpoLogo size="md" />
+        <div className="mb-3 flex items-center justify-between px-1 md:hidden">
+          <div className="flex items-center gap-2.5">
+            <img src={LOGO} alt="" className="h-9 w-9" />
+            <span className="font-display text-lg font-semibold tracking-[-0.03em] text-fg">
+              Brain Expo
             </span>
-            <h1 className="text-lg font-bold tracking-tight text-fg">Brain Expo</h1>
           </div>
           <button
             type="button"
@@ -412,19 +477,46 @@ export const Dashboard = () => {
             onClick={() => openSettings("account")}
             title="Settings"
             aria-label="Settings"
-            className="rounded-lg p-2 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
+            className="grid h-11 w-11 place-items-center rounded-[14px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
           >
-            <LuSettings size={18} />
+            <LuSettings size={19} />
           </button>
         </div>
 
         <ExtensionBanner />
 
-        {/* Search + primary action */}
-        <div className="mb-5 flex items-center gap-3">
-          <div className="relative flex-1" data-tour-id="dashboard-search">
+        {/* Library panel: where you are, and the latest saves */}
+        <header className="db-panel">
+          <div className="db-flutes" aria-hidden />
+          <div className="relative p-5 md:px-8 md:py-7">
+            <div className="flex min-h-20 items-end justify-between gap-6 md:min-h-[104px]">
+              <div className="min-w-0">
+                <h1 className="truncate pb-1 font-display text-[34px] font-medium leading-[1.1] tracking-[-0.045em] md:text-[46px]">
+                  {viewTitle}
+                </h1>
+                <p className="db-sub mt-1 truncate text-[15px]" aria-live="polite">
+                  {viewSummary}
+                </p>
+              </div>
+
+              {/* The reader's latest saves, sitting in the folder. */}
+              {(isLoadingNotes || visibleNotes.length > 0) && (
+                <div className="-mb-20 -mt-3 mr-2 hidden shrink-0 md:block">
+                  <FolderArt items={latestVisible} scale={0.76} />
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Search + primary action, on their own row under the panel */}
+        <div className="mt-3 flex items-center gap-2.5">
+          <div
+            className="db-search relative min-w-0 flex-1 rounded-[14px] border border-line bg-card text-fg shadow-soft transition-colors hover:border-line-strong"
+            data-tour-id="dashboard-search"
+          >
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-fg-subtle">
-              <LuSearch size={17} />
+              <LuSearch size={18} />
             </span>
             <input
               ref={searchRef}
@@ -433,20 +525,22 @@ export const Dashboard = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search titles, notes, tags"
               aria-label="Search titles, notes, tags"
-              className="w-full rounded-xl border border-line bg-surface py-3 pl-12 pr-16 text-sm text-fg placeholder:text-fg-subtle outline-none transition-colors focus:border-accent"
+              className="h-12 w-full rounded-[14px] bg-transparent pl-12 pr-4 text-[15px] outline-none placeholder:text-fg-subtle sm:pr-14"
             />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-line px-1.5 py-0.5 text-[11px] font-medium text-fg-subtle sm:block">
-              ⌘K
-            </kbd>
+            {!query && (
+              <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 font-sans text-xs font-medium text-fg-subtle sm:block">
+                ⌘K
+              </kbd>
+            )}
           </div>
 
           <button
             type="button"
             data-tour-id="dashboard-add"
             onClick={() => setModalOpen(true)}
-            className="hidden shrink-0 items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover md:flex cursor-pointer"
+            className="btn-indigo hidden h-12 shrink-0 items-center gap-2 px-5 text-[15px] md:flex"
           >
-            <LuPlus size={17} />
+            <LuPlus size={18} />
             Add
           </button>
           <button
@@ -455,24 +549,25 @@ export const Dashboard = () => {
             onClick={() => setShareModalOpen(true)}
             title="Share brain"
             aria-label="Share brain"
-            className="hidden shrink-0 rounded-xl border border-line bg-surface p-3 text-fg-muted transition-colors hover:text-fg md:block cursor-pointer"
+            className="hidden h-12 w-12 shrink-0 place-items-center rounded-[14px] border border-line bg-card text-fg-muted shadow-soft transition-colors hover:border-line-strong hover:text-fg md:grid cursor-pointer"
           >
-            <LuShare2 size={17} />
+            <LuShare2 size={18} />
           </button>
         </div>
 
         {/* Filter chips + sort / view */}
-        <div className="mb-5 flex items-center justify-between gap-4 border-b border-line pb-4">
-          <div className="scrollbar-hide -mx-1 flex gap-2 overflow-x-auto px-1" data-tour-id="dashboard-filters">
+        <div className="my-4 flex items-center justify-between gap-3 md:my-5">
+          <div className="scrollbar-hide -my-1 flex min-w-0 gap-2 overflow-x-auto p-1" data-tour-id="dashboard-filters">
             {CHIPS.map((chip) => (
               <button
                 key={chip.value}
                 type="button"
+                aria-pressed={activeFilter === chip.value}
                 onClick={() => setActiveFilter(chip.value)}
-                className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
+                className={`h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors cursor-pointer ${
                   activeFilter === chip.value
-                    ? "border-fg bg-fg text-bg"
-                    : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
+                    ? "db-chip-on"
+                    : "border-line bg-card text-fg-muted hover:border-line-strong hover:text-fg"
                 }`}
               >
                 {chip.label}
@@ -485,7 +580,8 @@ export const Dashboard = () => {
               type="button"
               onClick={cycleSort}
               title="Change sort order"
-              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
+              aria-label={`Sort order: ${SORT_LABELS[sortOrder]}`}
+              className="flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
             >
               <LuArrowUpDown size={15} />
               <span className="hidden sm:inline">{SORT_LABELS[sortOrder]}</span>
@@ -495,31 +591,33 @@ export const Dashboard = () => {
               onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}
               title={`Switch to ${viewMode === "grid" ? "list" : "grid"} view`}
               aria-label={`Switch to ${viewMode === "grid" ? "list" : "grid"} view`}
-              className="rounded-lg p-2 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
+              className="grid h-9 w-9 place-items-center rounded-xl text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
             >
-              {viewMode === "grid" ? <LuLayoutGrid size={16} /> : <LuList size={16} />}
+              {viewMode === "grid" ? <LuLayoutGrid size={17} /> : <LuList size={17} />}
             </button>
           </div>
         </div>
 
         {/* Active collection / tag filter */}
         {(activeCollectionId || activeTag) && (
-          <div className="mb-4 flex items-center gap-2 text-sm">
-            <span className="text-fg-muted">Filtered by</span>
-            <span className="rounded-full bg-tag px-2.5 py-1 text-xs font-medium text-tag-fg">
-              {activeCollectionId
-                ? collections.find((c) => c._id === activeCollectionId)?.name
-                : `#${activeTag}`}
-            </span>
+          <div className="mb-4 flex">
             <button
               type="button"
               onClick={() => {
                 setActiveCollectionId(null);
                 setActiveTag(null);
               }}
-              className="text-xs text-fg-subtle underline-offset-2 hover:underline cursor-pointer"
+              className="flex h-8 items-center gap-1.5 rounded-full bg-tag pl-3 pr-2 text-xs font-medium text-tag-fg cursor-pointer"
             >
-              clear
+              {[
+                activeCollectionId &&
+                  collections.find((c) => c._id === activeCollectionId)?.name,
+                activeTag && `#${activeTag}`,
+              ]
+                .filter(Boolean)
+                .join(" + ")}
+              <LuX size={14} aria-hidden />
+              <span className="sr-only">Clear filter</span>
             </button>
           </div>
         )}
@@ -530,32 +628,50 @@ export const Dashboard = () => {
         ) : visibleNotes.length === 0 ? (
           <div
             data-tour-id="dashboard-cards"
-            className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line py-20 text-center"
+            className="flex flex-col items-center rounded-[26px] border border-line bg-card px-6 pb-14 pt-10 text-center"
           >
-            <span className="text-fg-subtle">
-              <LuInbox size={26} />
-            </span>
-            <p className="text-sm font-medium text-fg">
-              {query ? `No matches for “${query}”` : "Nothing here yet"}
+            <FolderArt scale={0.62} />
+            <p className="mt-6 font-display text-2xl font-medium tracking-[-0.035em] text-fg">
+              {query.trim() ? `No matches for “${query.trim()}”` : "Nothing here yet"}
             </p>
-            <p className="text-sm text-fg-muted">
-              {query
+            <p className="mt-1.5 max-w-sm text-[15px] text-fg-muted">
+              {query.trim()
                 ? "Try a different search or clear the filter."
-                : "Save a link and it will show up here."}
+                : hasNarrowing
+                  ? "No saves match this view."
+                  : "Save a link and it will show up here."}
             </p>
+            {hasNarrowing ? (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-6 h-11 rounded-[14px] border border-line-strong px-5 text-sm font-medium text-fg transition-colors hover:bg-surface-hover cursor-pointer"
+              >
+                Show everything
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="btn-indigo mt-6 h-11 px-5 text-sm"
+              >
+                Save a link
+              </button>
+            )}
           </div>
         ) : (
           <div
             data-tour-id="dashboard-cards"
             className={
               viewMode === "grid"
-                ? "grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
-                : "flex flex-col gap-4"
+                ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+                : "flex flex-col gap-3"
             }
           >
             {visibleNotes.map((note) => (
               <Card
                 key={note._id}
+                layout={viewMode}
                 title={note.title}
                 type={getContentType(note.content)}
                 content={note.content}
@@ -578,14 +694,14 @@ export const Dashboard = () => {
             ))}
           </div>
         )}
-      </div>
+      </main>
 
       {/* Floating Action Button (FAB for Mobile) */}
       <button
         data-tour-id="dashboard-fab"
         onClick={() => setModalOpen(true)}
         aria-label="Add content"
-        className="fixed bottom-24 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg transition-transform hover:bg-accent-hover active:scale-95 md:hidden cursor-pointer"
+        className="btn-indigo fixed bottom-24 right-4 z-40 grid h-14 w-14 place-items-center md:hidden"
       >
         <LuPlus size={24} />
       </button>
@@ -593,33 +709,36 @@ export const Dashboard = () => {
       {/* Mobile Bottom Navigation */}
       <nav
         data-tour-id="dashboard-bottom-nav"
-        className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-line bg-surface px-4 pb-5 pt-2 md:hidden"
+        className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-[20px] border border-line bg-card/90 p-1.5 shadow-float backdrop-blur-lg md:hidden"
       >
         {[
-          { value: "all" as const, label: "All", icon: <LuLayoutGrid size={19} /> },
+          { value: "all" as const, label: "All", icon: <LuLayers size={19} /> },
           { value: "inbox" as const, label: "Inbox", icon: <LuInbox size={19} /> },
-          { value: "video" as const, label: "Videos", icon: <LuLayoutGrid size={19} /> },
-          { value: "document" as const, label: "Docs", icon: <LuList size={19} /> },
+          { value: "video" as const, label: "Videos", icon: <LuPlay size={19} /> },
+          { value: "document" as const, label: "Docs", icon: <LuFileText size={19} /> },
         ].map((item) => (
           <button
             key={item.value}
             type="button"
+            aria-pressed={activeFilter === item.value}
             onClick={() => setActiveFilter(item.value)}
-            className={`flex min-w-[64px] flex-col items-center gap-1 transition-colors cursor-pointer ${
-              activeFilter === item.value ? "text-accent" : "text-fg-subtle"
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-[14px] py-2 transition-colors cursor-pointer ${
+              activeFilter === item.value
+                ? "bg-tag text-tag-fg"
+                : "text-fg-subtle"
             }`}
           >
             {item.icon}
-            <span className="text-[10px] font-medium tracking-wide">{item.label}</span>
+            <span className="text-[11px] font-medium">{item.label}</span>
           </button>
         ))}
         <button
           type="button"
           onClick={() => setShareModalOpen(true)}
-          className="flex min-w-[64px] flex-col items-center gap-1 text-fg-subtle transition-colors cursor-pointer"
+          className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-[14px] py-2 text-fg-subtle transition-colors cursor-pointer"
         >
           <LuShare2 size={19} />
-          <span className="text-[10px] font-medium tracking-wide">Share</span>
+          <span className="text-[11px] font-medium">Share</span>
         </button>
       </nav>
     </div>

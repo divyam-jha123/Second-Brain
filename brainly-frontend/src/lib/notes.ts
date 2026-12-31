@@ -20,6 +20,14 @@ export const getContentType = (content: string | undefined): ContentType => {
   return "document";
 };
 
+const YOUTUBE_ID = /(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/;
+
+/** Poster image for a YouTube link, or null when it carries no video id. */
+export const getYoutubeThumbnail = (content: string | undefined): string | null => {
+  const match = content?.match(YOUTUBE_ID);
+  return match ? `https://img.youtube.com/vi/${match[1]}/mqdefault.jpg` : null;
+};
+
 /** "https://www.youtube.com/watch?v=x" -> "youtube.com". Non-URLs return null. */
 export const getSourceDomain = (content: string | undefined): string | null => {
   if (!content) return null;

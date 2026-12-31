@@ -83,20 +83,21 @@ describe("plan payments", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Unlock the full Brain Expo experience",
+        name: "Upgrade for less than a coffee",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Launch Offer")).toBeInTheDocument();
+    expect(screen.getByText(/Launch prices\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Current plan" })).toBeDisabled();
     expect(screen.getAllByText("Unlimited saves")).toHaveLength(2);
     expect(screen.getAllByText("Weekly advice email")).toHaveLength(2);
     expect(screen.getByText("No recurring payments")).toBeInTheDocument();
     expect(screen.getByText("$2")).toBeInTheDocument();
     expect(screen.getByText("$5")).toBeInTheDocument();
-    expect(screen.getByText("$4 / month")).toBeInTheDocument();
-    expect(screen.getByText("$12 (one-time)")).toBeInTheDocument();
+    expect(screen.getByText("$4")).toBeInTheDocument();
+    expect(screen.getByText("$12")).toBeInTheDocument();
     expect(
       await screen.findByText(
-        "2 of 50 saves used. Deleting a save does not give one back.",
+        /2 of 50 saves used\. Deleting a save does not give one back\./,
       ),
     ).toBeInTheDocument();
 
@@ -114,7 +115,7 @@ describe("plan payments", () => {
     vi.stubGlobal("location", { ...window.location, assign });
 
     renderPlan();
-    const monthly = await screen.findByRole("button", { name: /Subscribe Monthly/ });
+    const monthly = await screen.findByRole("button", { name: /Subscribe monthly/ });
     await waitFor(() => expect(monthly).toBeEnabled());
 
     await user.click(monthly);
@@ -143,11 +144,12 @@ describe("plan payments", () => {
     expect(await screen.findByText(/Renews automatically on/)).toBeInTheDocument();
     expect(screen.getByText(/Next charge/)).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Monthly Plan" })).toBeInTheDocument();
-    expect(screen.getByText("Included in your plan")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Subscribe Monthly/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Monthly plan" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Current plan" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Get lifetime access" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Subscribe monthly/ })).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: /Cancel Plan/ }));
+    await user.click(screen.getByRole("button", { name: /Cancel plan/ }));
 
     await waitFor(() =>
       expect(axios.post).toHaveBeenCalledWith(

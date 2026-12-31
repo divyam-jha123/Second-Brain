@@ -238,13 +238,13 @@ export const OnboardingModal = ({ onDone }: OnboardingModalProps) => {
         role="dialog"
         aria-modal="true"
         aria-label="Set up your brain"
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-card p-6 shadow-2xl animate-scaleIn"
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[26px] border border-line bg-card p-6 shadow-float animate-scaleIn"
       >
         {step === 1 ? (
           <>
             <StepHeader step={1} />
 
-            <h2 className="text-2xl font-bold text-fg">
+            <h2 className="font-display text-[28px] font-medium leading-tight tracking-[-0.04em] text-fg">
               What kind of work do you do?
             </h2>
             <p className="mt-1 text-[15px] text-fg-muted">
@@ -322,7 +322,7 @@ export const OnboardingModal = ({ onDone }: OnboardingModalProps) => {
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="flex items-center gap-2 rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover cursor-pointer"
+                className="btn-indigo flex items-center gap-2 px-6 py-3 text-sm"
               >
                 Continue
                 <LuArrowRight size={15} />
@@ -335,7 +335,7 @@ export const OnboardingModal = ({ onDone }: OnboardingModalProps) => {
 
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold text-fg">
+                <h2 className="font-display text-[28px] font-medium leading-tight tracking-[-0.04em] text-fg">
                   Send me a weekly email
                 </h2>
                 <p className="mt-1 text-[15px] text-fg-muted">
@@ -420,7 +420,7 @@ export const OnboardingModal = ({ onDone }: OnboardingModalProps) => {
                   type="button"
                   disabled={isSaving}
                   onClick={() => finish({ skip: true })}
-                  className="rounded-lg border border-line px-5 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-hover disabled:opacity-50 cursor-pointer"
+                  className="rounded-[14px] border border-line px-5 py-3 text-sm font-medium text-fg transition-colors hover:bg-surface-hover disabled:opacity-50 cursor-pointer"
                 >
                   Skip
                 </button>
@@ -439,7 +439,7 @@ export const OnboardingModal = ({ onDone }: OnboardingModalProps) => {
                       },
                     })
                   }
-                  className="rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
+                  className="btn-indigo px-6 py-3 text-sm"
                 >
                   {isSaving ? "Saving..." : "Finish"}
                 </button>

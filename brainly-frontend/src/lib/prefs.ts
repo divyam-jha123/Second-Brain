@@ -3,6 +3,7 @@
 export type ViewMode = "grid" | "list";
 
 const DEFAULT_VIEW_KEY = "brain-expo-default-view";
+const SIDEBAR_KEY = "brain-expo-sidebar-hidden";
 
 export const readDefaultView = (): ViewMode => {
   try {
@@ -16,6 +17,22 @@ export const readDefaultView = (): ViewMode => {
 export const writeDefaultView = (mode: ViewMode) => {
   try {
     localStorage.setItem(DEFAULT_VIEW_KEY, mode);
+  } catch {
+    // Nothing to do: the choice just won't survive a reload.
+  }
+};
+
+export const readSidebarHidden = (): boolean => {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+export const writeSidebarHidden = (hidden: boolean) => {
+  try {
+    localStorage.setItem(SIDEBAR_KEY, hidden ? "1" : "0");
   } catch {
     // Nothing to do: the choice just won't survive a reload.
   }

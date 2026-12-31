@@ -10,7 +10,7 @@ export const Panel = ({
   tone?: "default" | "danger";
 }) => (
   <div
-    className={`overflow-hidden rounded-xl border bg-surface ${
+    className={`overflow-hidden rounded-[20px] border bg-surface ${
       tone === "danger" ? "border-danger/40" : "border-line"
     }`}
   >
@@ -20,7 +20,7 @@ export const Panel = ({
 
 /** Small muted caption above a panel ("Preferences", "Danger zone"). */
 export const GroupLabel = ({ children }: { children: ReactNode }) => (
-  <p className="mb-2 mt-7 text-[13px] text-fg-muted">{children}</p>
+  <p className="mb-2 mt-7 text-[13px] font-medium text-fg-muted">{children}</p>
 );
 
 /** Label and description on the left, one control on the right. */
@@ -62,20 +62,18 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex overflow-hidden rounded-lg border border-line"
+      className="flex gap-0.5 rounded-xl border border-line bg-card p-0.5"
     >
-      {options.map((option, index) => (
+      {options.map((option) => (
         <button
           key={option.value}
           type="button"
           role="radio"
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`px-3 py-1.5 text-[13px] transition-colors cursor-pointer ${
-            index > 0 ? "border-l border-line" : ""
-          } ${
+          className={`rounded-[9px] px-3 py-1.5 text-[13px] transition-colors cursor-pointer ${
             value === option.value
-              ? "bg-surface-hover font-medium text-fg"
+              ? "bg-tag font-medium text-tag-fg"
               : "text-fg-muted hover:bg-surface-hover hover:text-fg"
           }`}
         >
@@ -104,7 +102,7 @@ export function Select<T extends string>({
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value as T)}
-        className="appearance-none rounded-lg border border-line bg-surface py-1.5 pl-3 pr-8 text-[13px] text-fg outline-none transition-colors hover:bg-surface-hover focus:border-accent cursor-pointer"
+        className="appearance-none rounded-xl border border-line bg-card py-2 pl-3 pr-8 text-[13px] text-fg outline-none transition-colors hover:bg-surface-hover focus:border-accent cursor-pointer"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -155,15 +153,18 @@ export const QuietButton = ({
   children,
   onClick,
   tone = "default",
+  disabled = false,
 }: {
   children: ReactNode;
   onClick?: () => void;
   tone?: "default" | "danger";
+  disabled?: boolean;
 }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`shrink-0 rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors cursor-pointer ${
+    disabled={disabled}
+    className={`shrink-0 rounded-xl border bg-card px-3.5 py-2 text-[13px] font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
       tone === "danger"
         ? "border-danger/50 text-danger hover:bg-danger-soft"
         : "border-line text-fg hover:bg-surface-hover"
