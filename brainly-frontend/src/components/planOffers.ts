@@ -19,8 +19,15 @@ export const LIFETIME_FEATURES = [
   "Weekly advice email",
   "Daily AI summaries",
   "No recurring payments",
-
 ];
 
-export const PREMIUM_LEDE =
-  "The weekly digest stays free. Premium adds unlimited saves, the Chrome extension, and a weekly advice email.";
+export const FREE_FEATURES = [
+  "50 saves",
+  "Weekly digest email",
+  "Collections and tags",
+  "Search",
+  "Share links",
+];
+
+export const LAUNCH_NOTE =
+  "Launch prices. They go up to $4 a month and $12 lifetime soon.";

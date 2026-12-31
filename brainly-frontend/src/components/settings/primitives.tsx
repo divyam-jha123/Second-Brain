@@ -10,7 +10,7 @@ export const SettingsHeader = ({
   description: string;
 }) => (
   <header className="mb-6">
-    <h1 className="text-lg font-semibold text-fg">{title}</h1>
+    <h1 className="font-display text-[28px] font-medium leading-tight tracking-[-0.04em] text-fg">{title}</h1>
     <p className="mt-1 text-sm text-fg-muted">{description}</p>
   </header>
 );
@@ -70,7 +70,7 @@ export const ComingSoon = ({
   /** Sends the reader to the announcements toggle. Omitted: no affordance. */
   onNotify?: () => void;
 }) => (
-  <div className="rounded-xl border border-dashed border-line-strong p-6">
+  <div className="rounded-[20px] border border-line bg-surface p-6">
     <div className="flex items-start gap-3">
       <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-hover text-fg-muted">
         <LuWrench size={15} />
@@ -96,7 +96,7 @@ export const ComingSoon = ({
           <button
             type="button"
             onClick={onNotify}
-            className="mt-5 inline-flex items-center gap-2 rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-fg transition-colors hover:bg-surface-hover cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-medium text-fg transition-colors hover:bg-surface-hover cursor-pointer"
           >
             <LuBell size={14} />
             Notify me when it ships

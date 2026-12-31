@@ -92,7 +92,7 @@ const RowSwitch = ({ on }: { on: boolean }) => (
 const Hairline = () => <div className="-mx-1.5 my-1.5 h-px bg-line" />;
 
 const ROW_CLASS =
-  "flex h-[34px] w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] transition-colors hover:bg-surface-hover cursor-pointer";
+  "flex h-[34px] w-full items-center gap-2.5 rounded-[10px] px-2 text-left text-[13px] transition-colors hover:bg-surface-hover cursor-pointer";
 
 const MenuRow = ({
   icon,
@@ -306,7 +306,7 @@ export const AccountMenu = ({
     setTheme(THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length]);
 
   return (
-    <div ref={rootRef} className="relative mt-auto border-t border-line p-2">
+    <div ref={rootRef} className="relative mt-auto border-t border-line p-2.5">
       {/* Trigger — the whole row, not just the avatar. */}
       <button
         ref={triggerRef}
@@ -315,7 +315,7 @@ export const AccountMenu = ({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className={`flex w-full items-center gap-2.5 rounded-md p-2 text-left transition-colors hover:bg-surface-hover cursor-pointer ${
+        className={`flex w-full items-center gap-2.5 rounded-[14px] p-2 text-left transition-colors hover:bg-surface-hover cursor-pointer ${
           open ? "bg-surface-hover" : ""
         }`}
       >
@@ -335,7 +335,7 @@ export const AccountMenu = ({
         <div
           role="menu"
           aria-label="Account"
-          className="absolute bottom-full left-2 z-50 mb-2 w-[260px] rounded-xl border border-line bg-card p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.35)]"
+          className="absolute bottom-full left-2 z-50 mb-2 w-[260px] rounded-[20px] border border-line bg-card p-1.5 shadow-float"
         >
           {/* Identity */}
           <div className="flex items-center gap-3 px-2 py-2">
@@ -349,7 +349,7 @@ export const AccountMenu = ({
           </div>
 
           {/* Plan and usage */}
-          <div className="mx-0.5 mb-0.5 flex items-center justify-between gap-2 rounded-lg bg-accent-soft px-3 py-2">
+          <div className="mx-0.5 mb-0.5 flex items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-2">
             <span className="truncate text-[12px] text-accent-soft-fg">
               {usageLabel}
             </span>

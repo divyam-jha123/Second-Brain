@@ -96,7 +96,7 @@ export const SettingsDialog = ({
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-overlay animate-fadeIn"
+        className="absolute inset-0 bg-overlay backdrop-blur-sm animate-fadeIn"
         onClick={onClose}
         aria-hidden
       />
@@ -107,14 +107,14 @@ export const SettingsDialog = ({
         aria-modal="true"
         aria-label="Settings"
         tabIndex={-1}
-        className={`relative flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_24px_64px_-16px_rgb(0_0_0/0.5)] outline-none animate-scaleIn md:flex-row ${
+        className={`relative flex w-full flex-col overflow-hidden rounded-[26px] border border-line bg-card shadow-float outline-none animate-scaleIn md:flex-row ${
           section === "plan"
-            ? "h-[min(860px,92vh)] max-w-[1080px]"
+            ? "h-[min(860px,92vh)] max-w-[1180px]"
             : "h-[min(680px,88vh)] max-w-[900px]"
         }`}
       >
-        <nav className="shrink-0 border-b border-line px-3 py-4 md:w-[210px] md:border-b-0 md:border-r md:py-6">
-          <h2 className="hidden px-2 pb-3 text-lg font-semibold text-fg md:block">
+        <nav className="shrink-0 border-b border-line bg-surface py-3 pl-3 pr-14 md:w-[216px] md:px-3 md:border-b-0 md:border-r md:py-6">
+          <h2 className="hidden px-3 pb-4 font-display text-[22px] font-medium tracking-[-0.035em] text-fg md:block">
             Settings
           </h2>
           <div className="flex gap-1 overflow-x-auto scrollbar-hide md:flex-col">
@@ -124,9 +124,9 @@ export const SettingsDialog = ({
                 type="button"
                 onClick={() => onSectionChange(item.id)}
                 aria-current={section === item.id ? "page" : undefined}
-                className={`flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors cursor-pointer ${
+                className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
                   section === item.id
-                    ? "bg-surface-hover text-fg"
+                    ? "bg-tag text-tag-fg"
                     : "text-fg-muted hover:bg-surface-hover hover:text-fg"
                 }`}
               >
@@ -137,9 +137,9 @@ export const SettingsDialog = ({
           </div>
         </nav>
 
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6 md:px-8">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:px-8 md:py-7">
             <div
-              className={`mx-auto ${section === "plan" ? "max-w-[740px]" : "max-w-[560px]"}`}
+              className={`mx-auto ${section === "plan" ? "md:pt-4" : "max-w-[560px]"}`}
             >
             <SettingsErrorBoundary key={section}>
               {PANES[section](() => onSectionChange("notifications"))}
@@ -151,7 +151,7 @@ export const SettingsDialog = ({
           type="button"
           onClick={onClose}
           aria-label="Close settings"
-          className="absolute right-3 top-3 rounded-md p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
+          className="absolute right-3 top-3 rounded-[10px] p-2 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
         >
           <LuX size={16} />
         </button>

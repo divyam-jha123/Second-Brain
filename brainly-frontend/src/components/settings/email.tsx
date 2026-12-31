@@ -172,6 +172,7 @@ export function EmailSettings() {
         </span>
       </div>
 
+      <div className="rounded-[20px] border border-line bg-surface px-5">
       <SettingsRow
         label="Send weekly email"
         description={address ?? undefined}
@@ -189,7 +190,7 @@ export function EmailSettings() {
               )
             }
           />
-          <span className="relative h-6 w-11 rounded-full bg-line transition-colors peer-checked:bg-accent after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-card after:transition-transform peer-checked:after:translate-x-5" />
+          <span className="relative h-6 w-11 rounded-full bg-line-strong transition-colors peer-checked:bg-accent after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
         </label>
       </SettingsRow>
 
@@ -241,7 +242,7 @@ export function EmailSettings() {
                 { ...prefs, digestDay: Number(event.target.value) },
               )
             }
-            className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-fg"
+            className="rounded-xl border border-line bg-card px-2.5 py-2 text-sm text-fg"
           >
             {DAYS.map((day, index) => (
               <option key={day} value={index}>
@@ -260,7 +261,7 @@ export function EmailSettings() {
                 { ...prefs, digestHour: Number(event.target.value) },
               )
             }
-            className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-fg"
+            className="rounded-xl border border-line bg-card px-2.5 py-2 text-sm text-fg"
           >
             {Array.from({ length: 24 }, (_, hour) => (
               <option key={hour} value={hour}>
@@ -277,7 +278,7 @@ export function EmailSettings() {
           type="button"
           onClick={preview}
           disabled={sending}
-          className="rounded-lg border border-line px-3 py-1.5 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-60 cursor-pointer"
+          className="rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-fg-muted transition-colors hover:text-fg disabled:opacity-60 cursor-pointer"
         >
           {sending ? "Sending..." : "Send me one now"}
         </button>
@@ -285,6 +286,7 @@ export function EmailSettings() {
           {relativeTime(prefs.lastDigestSentAt)}
         </span>
       </SettingsRow>
+      </div>
 
       {error && (
         <p className="mt-3 text-sm text-danger" role="alert">

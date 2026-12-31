@@ -31,14 +31,14 @@ const NOTE_WIDTHS = ["w-[58%]", "w-[68%]", "w-[46%]"];
 const CardSkeleton = ({ index = 0 }: { index?: number }) => (
   <article
     aria-hidden
-    className="flex flex-col overflow-hidden rounded-xl border border-line bg-card p-3"
+    className="flex flex-col overflow-hidden rounded-[20px] border border-line bg-card"
   >
     <span
       style={delay(index)}
-      className="skeleton block h-40 w-full rounded-lg"
+      className="skeleton block h-44 w-full"
     />
 
-    <div className="flex flex-1 flex-col gap-2.5 px-1 pt-4">
+    <div className="flex flex-1 flex-col gap-2.5 p-4">
       <Bar index={index} className={`h-3 rounded-full ${TITLE_WIDTHS[index % 3]}`} />
       <Bar index={index} className={`h-3 rounded-full ${NOTE_WIDTHS[index % 3]}`} />
       <Bar index={index} className="mt-1 h-5 w-16 rounded-full" />
@@ -54,13 +54,13 @@ const CardSkeleton = ({ index = 0 }: { index?: number }) => (
 const RowSkeleton = ({ index = 0 }: { index?: number }) => (
   <article
     aria-hidden
-    className="flex gap-4 rounded-xl border border-line bg-card p-3"
+    className="flex min-h-28 overflow-hidden rounded-[20px] border border-line bg-card"
   >
     <span
       style={delay(index)}
-      className="skeleton block h-24 w-40 shrink-0 rounded-lg"
+      className="skeleton block w-28 shrink-0 sm:w-44"
     />
-    <div className="flex flex-1 flex-col gap-2.5 py-1">
+    <div className="flex flex-1 flex-col gap-2.5 p-4">
       <Bar index={index} className={`h-3 rounded-full ${TITLE_WIDTHS[index % 3]}`} />
       <Bar index={index} className={`h-3 rounded-full ${NOTE_WIDTHS[index % 3]}`} />
       <div className="mt-auto flex items-center gap-2">
@@ -85,8 +85,8 @@ export const NotesSkeleton = ({
     aria-live="polite"
     className={
       viewMode === "grid"
-        ? "grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
-        : "flex flex-col gap-4"
+        ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+        : "flex flex-col gap-3"
     }
   >
     <span className="sr-only">Loading your saves…</span>

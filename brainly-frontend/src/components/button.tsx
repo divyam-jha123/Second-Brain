@@ -11,8 +11,8 @@ interface ButtonProps {
 
 export const Button = (props: ButtonProps) => {
   const varientStyle = {
-    primary: "bg-accent text-accent-fg hover:bg-accent-hover",
-    secondary: "bg-accent-soft text-accent-soft-fg hover:bg-surface-hover",
+    primary: "btn-indigo",
+    secondary: "rounded-[14px] bg-accent-soft text-accent-soft-fg hover:bg-surface-hover",
   };
 
   const sizeStyles = {
@@ -24,7 +24,7 @@ export const Button = (props: ButtonProps) => {
   return (
     <button
       onClick={props.onClick}
-      className={`flex items-center justify-center cursor-pointer rounded-md ${varientStyle[props.varient]} ${sizeStyles[props.size]}`}
+      className={`flex items-center justify-center cursor-pointer ${varientStyle[props.varient]} ${sizeStyles[props.size]}`}
     >
       {props.startIcon ? <span>{props.startIcon}</span> : null}
       {<span>{props.text}</span>}
