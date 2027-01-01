@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { API_URL } from "../config";
-import { BrainLoader } from "../icons/loader";
+import { Spinner } from "../icons/loader";
 
 type UnsubscribeStatus = "loading" | "success" | "error";
 
@@ -50,7 +50,9 @@ export function Unsubscribe() {
         {/* Icon */}
         <div className="mb-6">
           {status === "loading" && (
-            <BrainLoader size={112} className="mx-auto" ground="#ffffff" />
+            <div className="flex h-16 items-center justify-center">
+              <Spinner size={40} />
+            </div>
           )}
           {status === "success" && (
             <div className="w-16 h-16 mx-auto bg-green-100 rounded-full flex items-center justify-center">
