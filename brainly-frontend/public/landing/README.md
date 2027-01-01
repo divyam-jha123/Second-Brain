@@ -7,7 +7,7 @@ Loaded by the components in `src/components/landing/`:
 - `dashboard.webp` — the dashboard screenshot (banner, library section, FAQ card).
   The highlight boxes in `LibrarySection.tsx` are measured against this image, so
   re-measure them if it changes.
-- `folder-logo.png` — the folder mark.
+- `logo.png` — the folder mark, also the favicon (`index.html`).
 - `card-video.png`, `card-post.png`, `card-podcast.png`, `card-profile.png` — the
   cards in the closing folder; some are reused as thumbnails.
 

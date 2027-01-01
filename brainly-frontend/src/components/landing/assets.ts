@@ -1,5 +1,5 @@
 /** Files in public/landing. See the README there for what each one is. */
-export const LOGO = "/landing/folder-logo.png";
+export const LOGO = "/landing/logo.png";
 export const DASHBOARD = "/landing/dashboard.webp";
 export const FILM = "/landing/brain-expo-launch-film-v2-web.mp4";
 export const FILM_POSTER = "/landing/launch-film-poster.jpg";
